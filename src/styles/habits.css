@@ -1,2 +1,62 @@
-/* .week, .dy, .grid, .card, .heat, .c, .chk, flame .fl, animasi pop/swap/flick
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* .week, .dy, .grid, .card, .heat, .c, .chk, .swap, .okc, .stk, flame .fl, .intro
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+/* habit grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{--c:#7BE05A;position:relative;border-radius:26px;padding:12px 12px 12px;cursor:pointer;text-align:left;display:block;width:100%;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--c) 26%,#0b0b0c) 0%,color-mix(in srgb,var(--c) 9%,#060606) 100%);
+  transition:transform .5s var(--spring)}
+.card:active{transform:scale(.97)}
+.card .hd{display:flex;align-items:center;gap:7px;min-width:0;margin-bottom:10px;color:var(--c)}
+.card .hd b{color:#fff;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.heat{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:12px}
+.c{display:block;aspect-ratio:1;border-radius:28%;background:var(--off)}
+.c.on{background:var(--c)}
+.c.part{background:color-mix(in srgb,var(--c) 48%,transparent)}
+.c.today{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 80%,#fff);}
+.c.pop,.pop{animation:pop .42s cubic-bezier(.2,1.6,.4,1)}
+.chk{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;border-radius:999px;font-weight:600;font-size:16px;
+  background:color-mix(in srgb,var(--c) 20%,#b9b9be);color:#111;transition:transform .45s var(--spring),background .2s}
+.chk:active{transform:scale(.96)}
+.chk.done{background:color-mix(in srgb,var(--c) 32%,transparent);color:#fff;}
+.swap{position:relative;display:block;flex:1;align-self:stretch}
+.swap>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px}
+.swap .b{opacity:0;color:#fff}
+.swap .b svg{color:#FF9F0A;fill:#FF9F0A}
+.swap .b b{font-weight:700;font-variant-numeric:tabular-nums}
+.chk.done .swap .a{animation:swapA 5.5s var(--ease) infinite}
+.chk.done .swap .b{animation:swapB 5.5s var(--ease) infinite}
+.chk small{font-weight:500;opacity:.6;font-size:13px}
+.intro .card{animation:rise .7s var(--ease) both;animation-delay:calc(var(--i)*50ms)}
+.heat{grid-template-rows:repeat(7,auto);grid-auto-flow:column}
+.c.fut{visibility:hidden}
+/* week strip */
+.week{display:grid;grid-template-columns:repeat(7,1fr);background:var(--surface);border-radius:28px;padding:12px 8px;margin-bottom:12px}
+.dy{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);transition:transform .45s var(--spring)}
+.dy:active{transform:scale(.9)}
+.dy .rg{position:relative;width:36px;height:36px;display:grid;place-items:center;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+.dy svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.dy circle{fill:none;stroke-width:3;transition:stroke-dashoffset .6s var(--ease),fill .3s}
+.dy .tr0{stroke:rgba(255,255,255,.08)}.dy .pr{stroke:#58585D;stroke-linecap:round;transition:stroke-dashoffset .6s var(--ease),stroke .3s}
+.dy b{position:relative;font-weight:600}
+.dy.lock .rg{opacity:.45}
+.dy.sel{color:#fff}.dy.sel .pr{stroke:var(--accent)}
+/* done button */
+.chk .dn{display:flex;align-items:center;justify-content:center;gap:10px}
+.okc{width:20px;height:20px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;flex:none}
+.stk{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.stk b{font-weight:700}
+.chk.fresh .okc{animation:okin .5s var(--spring) both}
+.chk.fresh .okc path{stroke-dasharray:1;animation:draw .35s .15s var(--ease) both}
+.chk.fresh .stk{animation:stkin .45s .12s var(--ease) both}
+/* flame: lv0 (1 hari), lv1 (2+), lv2 (4+), lv3 (6+) */
+.fl{width:22px;height:24px;overflow:visible;flex:none}
+.fl .o,.fl .m,.fl .w{transform-box:fill-box;transform-origin:50% 100%}
+.lv0 .o{fill:#8d776a}
+.lv1 .o{fill:#E8741E}.lv1 .m{fill:#FFA63D}
+.lv2 .o{fill:#FF8A0A}.lv2 .m{fill:#FFC93A}.lv2 .w{fill:#FFE9A0}
+.lv3 .o{fill:url(#fg)}.lv3 .m{fill:#FFE14A}.lv3 .w{fill:#FFFDF0}
+.lv1 .o{animation:flick 2.4s ease-in-out infinite}.lv1 .m{animation:flick 1.9s ease-in-out infinite reverse}
+.lv2 .o{animation:flick 1.7s ease-in-out infinite}.lv2 .m{animation:flick 1.3s ease-in-out infinite reverse}.lv2 .w{animation:flick 1.1s ease-in-out infinite}
+.lv3 .o{animation:flick 1.3s ease-in-out infinite}.lv3 .m{animation:flick 1s ease-in-out infinite reverse}.lv3 .w{animation:flick .8s ease-in-out infinite}
+.fl .sp{fill:#FFD23F;opacity:0;animation:spark 1.8s ease-out infinite}
+.fl .s2{animation-delay:.6s}.fl .s3{animation-delay:1.2s}

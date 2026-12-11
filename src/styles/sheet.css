@@ -1,2 +1,34 @@
-/* .overlay, .scrim, .sheet, .shead, .stick, .field, .icons, .dots, .step, .dwrap, .dheat, .lbl
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* .overlay, .scrim, .sheet, .shead, .stick, .dheat, .dwrap, .dlab, .field, .lbl, .icons, .ibtn, .dots, .step
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+/* sheets, menus, toast */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .45s var(--ease);pointer-events:auto}
+.sheet{position:relative;width:100%;max-width:480px;max-height:92%;overflow-y:auto;scrollbar-width:none;pointer-events:auto;
+  border-radius:34px 34px 0 0;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));
+  background:#111113;
+  transform:translateY(100%);transition:transform .55s var(--ease)}
+.sheet::-webkit-scrollbar{display:none}
+.overlay.open .sheet{transform:none}
+.overlay.open .scrim{opacity:1}
+.shead{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px))) 6px;padding:18px max(16px,env(safe-area-inset-left,0px)) 12px;background:#111113}
+.stick{position:sticky;bottom:0;z-index:3;margin-top:8px;padding:28px 0 calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(17,17,19,0),#111113 42%)}
+.stick .cta{margin-top:0}
+.shead h3{margin:0;font-size:18px;font-weight:700;text-align:center;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.shead h3 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dheat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px;flex:1;min-width:0}
+.dheat .c.fut{visibility:hidden}
+.dwrap{display:flex;gap:6px;padding:12px;border-radius:24px;background:var(--surface)}
+.dlab{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;font-size:9px;color:var(--faint);align-items:center;width:10px}
+.field{width:100%;height:52px;border-radius:16px;border:0;background:rgba(255,255,255,.09);color:#fff;font:inherit;font-size:17px;padding:0 16px}
+.field::placeholder{color:var(--faint)}
+.lbl{margin:18px 4px 8px;color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.ibtn{aspect-ratio:1;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:rgba(255,255,255,.8)}
+.ibtn.sel{background:color-mix(in srgb,var(--c) 28%,transparent);color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.dots{display:flex;gap:12px;flex-wrap:wrap}
+.dot{width:36px;height:36px;border-radius:50%;background:var(--c);}
+.dot.sel{box-shadow:0 0 0 3px #1a1a1d,0 0 0 5px var(--c)}
+.step{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 8px 0 16px;border-radius:16px;background:rgba(255,255,255,.09);font-size:17px}
+.step div{display:flex;align-items:center;gap:14px}
+.step button{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.step output{min-width:18px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}

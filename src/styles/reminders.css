@@ -1,2 +1,20 @@
-/* .rem, .rb, .rl2, .rs, .cd, .cdw, .days, .dsel, .rtog, .seg
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* .rem, .rb, .rt, .rl, .days, .rtog, .dsel, .seg, .rl2, .rs, .cd, .cdw
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+/* reminders */
+.rem{display:flex;align-items:center;gap:12px;padding:16px;margin-bottom:12px;border-radius:26px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 26%,#0b0b0c),color-mix(in srgb,var(--c) 9%,#060606));cursor:pointer;transition:transform .5s var(--spring)}
+.rem:active{transform:scale(.97)}
+.rb{flex:1;min-width:0;transition:opacity .3s}.rem.off .rb{opacity:.42}
+.rt{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.rl{display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--muted);font-size:14px;min-width:0}.rl .ic{color:var(--c)}.rl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.days{display:flex;gap:5px;margin-top:12px}
+.days i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:600;color:var(--faint);background:var(--off)}
+.days i.on{background:color-mix(in srgb,var(--c) 28%,transparent);color:var(--c)}
+.rtog{display:block;flex:none;padding:6px 0;line-height:0}
+.dsel{display:flex;justify-content:space-between;gap:6px}
+.dsel button{flex:1;max-width:48px;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.09);color:rgba(255,255,255,.8);font-weight:600;font-size:15px;transition:transform .45s var(--spring),background .2s}
+.dsel button:active{transform:scale(.9)}.dsel .sel{background:var(--c);color:#000}
+.seg{display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.09)}
+.seg button{flex:1;height:36px;border-radius:999px;font-size:14px;font-weight:600;color:rgba(255,255,255,.7);transition:background .3s var(--ease),color .2s}.seg .sel{background:#fff;color:#000}
+.rl2{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rs{margin-top:3px;font-size:13px;color:var(--muted)}
+.cd{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--c);font-variant-numeric:tabular-nums;white-space:nowrap;transition:opacity .3s}.cd.sm{font-size:14px;color:var(--muted);font-weight:600}
+.cdw{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.rem.off .cd{opacity:.42}

@@ -1,2 +1,15 @@
-/* Semua @keyframes + @media prefers-reduced-motion
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* Semua @keyframes + @media prefers-reduced-motion (paling akhir di cascade)
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+@keyframes pop{0%{transform:scale(.5)}100%{transform:scale(1)}}
+@keyframes swapA{0%,40%{opacity:1;transform:none}48%,92%{opacity:0;transform:translateY(-12px) scale(.85)}100%{opacity:1;transform:none}}
+@keyframes swapB{0%,40%{opacity:0;transform:translateY(12px) scale(.85)}48%,92%{opacity:1;transform:none}100%{opacity:0;transform:translateY(12px) scale(.85)}}
+@keyframes menu{from{opacity:0;transform:scale(.9)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.95)}}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes amb{from{background-color:var(--surface);box-shadow:none}}
+@keyframes okin{from{transform:scale(.3);opacity:0}}
+@keyframes stkin{from{transform:translateY(8px);opacity:0}}
+@keyframes flick{0%,100%{transform:none}30%{transform:scale(.94,1.09) skewX(3deg)}65%{transform:scale(1.04,.95) skewX(-3deg)}}
+@keyframes spark{15%{opacity:1}100%{opacity:0;transform:translateY(-9px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
