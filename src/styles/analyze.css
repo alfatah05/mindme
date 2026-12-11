@@ -1,2 +1,36 @@
-/* .chips, .chartwrap, .readout, .row, .bar, .ring, .tiles, .tile, .big
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* .tiles, .tile, .big, .bar, .chips, .chartwrap, .readout, .row, .ico, .ring, .line
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+/* tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.tile{position:relative;border-radius:28px;padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;
+  background:var(--surface);}
+.tile .lb{display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;color:rgba(255,255,255,.85)}
+.tile .lb .ic{opacity:.9}
+.big{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.tile .note{font-size:13px;color:var(--muted)}
+.tile .note b{color:#fff;font-weight:500}
+.bar{height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--c,var(--accent));transition:width .5s}
+/* analyze */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+.chip{flex:none;height:34px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--faint);
+  background:var(--glass);}
+.chip.sel{color:#fff;background:#3a3a3f}
+.chartwrap{margin-top:8px}
+.chartwrap svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{height:20px;font-size:13px;color:var(--muted);margin:2px 0 0;font-variant-numeric:tabular-nums}
+.readout b{color:#fff;font-weight:600}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;min-width:0}
+.row+.row{box-shadow:0 -.5px 0 var(--stroke)}
+.row .nm{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .bar{flex:0 0 38%;margin:0}
+.row .pc{width:42px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.ico{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.ring{--p:0;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--accent) calc(var(--p)*1%),rgba(255,255,255,.1) 0);
+  -webkit-mask:radial-gradient(circle 28px,transparent 98%,#000 100%);mask:radial-gradient(circle 28px,transparent 98%,#000 100%)}
+.ringbox{position:relative;width:74px;height:74px}
+.ringbox span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.line{stroke-dasharray:1;stroke-dashoffset:0}
+.line.draw{animation:draw 1.1s var(--ease) both}
+.bar.g i{transform-origin:left;animation:grow .9s var(--ease) both}

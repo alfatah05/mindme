@@ -1,2 +1,15 @@
-/* .recapgrid, .dl, .legend, .cta
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* .recapgrid, .dl, .legend, .cta, .mheat
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+/* recap */
+.recapgrid{display:grid;grid-template-columns:repeat(19,1fr);gap:3px;margin-top:6px}
+.recapgrid .c{border-radius:30%}
+.recapgrid .c.fut{background:#0f0f10}
+.dl{display:flex;justify-content:space-between;color:var(--faint);font-size:13px;margin-top:4px}
+.legend{display:flex;align-items:center;gap:6px;color:var(--faint);font-size:12px;justify-content:flex-end;margin-top:10px}
+.legend i{width:12px;height:12px;border-radius:4px;display:block}
+.cta{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border-radius:999px;background:#fff;color:#000;font-weight:600;font-size:17px;margin-top:16px;transition:transform .45s var(--spring)}
+.cta:active{transform:scale(.97)}
+.cta[disabled]{opacity:.35}
+.cta.ghost{background:var(--glass);color:#fff;}
+.cta.danger{background:rgba(255,92,92,.16);color:var(--danger)}
+.mheat{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;--c:#fff}

@@ -1,2 +1,21 @@
-/* :root variabel (warna, ease, spring, font) disalin verbatim dari mockup
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* :root variabel (warna, ease, spring, font)
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+/* Layout: one phone-width column, full height. A single scroller holds a sticky glass header and the active tab. A floating glass tab bar and round + button sit over the content. Sheets slide up from the bottom. */
+:root{
+  --bg:#000;
+  --fg:#fff;
+  --muted:rgba(235,235,245,.62);
+  --faint:rgba(235,235,245,.32);
+  --glass:#1c1c1e;
+  --glass-strong:#1c1c1e;
+  --surface:#1c1c1e;
+  --ease:cubic-bezier(.32,.72,0,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --stroke:rgba(255,255,255,.2);
+  --off:rgba(255,255,255,.075);
+  --tile:#121214;
+  --accent:#7BE05A;
+  --danger:#FF5C5C;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Helvetica Neue",system-ui,sans-serif;
+  color-scheme:dark;
+}

@@ -1,2 +1,16 @@
-/* body.prof, .prf, .fxs, .fxg, .fxm, .fxr, .avatar.big
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* body::before, body.prof, html, .prf, .fx*
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+.avatar.big{width:104px;height:104px;font-size:40px;margin:0 auto}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pc,#7BE05A) 22%,#000),#000 40%)}
+body.prof{background:transparent}html{background:#000}body.prof::before{opacity:1}body.prof .top{background:transparent}
+.prf{text-align:center}.prf>.avatar{display:grid;margin:0 auto;width:96px;height:96px}
+.prf h2{margin:10px 0 0;font-size:24px;overflow-wrap:anywhere}.prf>small{color:var(--muted);font-size:13px}
+.fxl{text-align:left}
+.fxs{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0;text-align:left}.fxs .fl{width:52px;height:58px}
+.fxs strong{font-size:72px;font-weight:800;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.fxs span{font-size:17px;font-weight:700}.fxs small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.fxg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.fxg div{background:rgba(255,255,255,.07);border-radius:16px;padding:10px 2px}.fxg b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.fxg span{font-size:10.500px;color:var(--muted)}
+.fxm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-template-columns:repeat(22,1fr);gap:3px;margin:14px 0 8px}.fxm .fut{visibility:hidden}
+.fxr{display:flex;align-items:center;gap:8px;height:30px;color:var(--c)}.fxr span{flex:1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxr .fl{width:16px;height:18px}.fxr b{color:#fff;min-width:22px;text-align:right}

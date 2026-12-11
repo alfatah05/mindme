@@ -1,2 +1,31 @@
-/* .mp, .mface, .dial, .mgo, .mtags, .panel, .wk, .wc
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* .mcard, .faces, .face, .mtags, .panel, .wk, .wd, .wc, .mp, .mdate, .mface, .mname, .dial, .mgo
+   Disalin VERBATIM dari docs/reference/Habitgrid.html (Stage 1). Jangan diubah. */
+/* mood */
+.mcard{--c:#8E8E93;border-radius:28px;padding:16px;background:var(--surface)}
+.mcard.tint{background:color-mix(in srgb,var(--c) 22%,#1c1c1e);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 34%,transparent)}
+.mcard.tint.rv{animation:amb .6s var(--ease) both}
+.mcard h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.mcard p{margin:3px 0 14px;color:var(--muted);font-size:13px}
+.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.face{width:100%;max-width:64px;justify-self:center;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);transition:transform .45s var(--spring),background .25s,color .25s,opacity .25s}
+.face:active{transform:scale(.9)}.face.sel{background:var(--c);color:#000;transform:scale(1.08)}
+.faces.has .face:not(.sel){opacity:.45}
+.mtags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.mtags.rv{animation:rise .6s var(--ease) both}
+.mtag{height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:rgba(255,255,255,.8);background:rgba(255,255,255,.09);transition:transform .45s var(--spring),background .2s}
+.mtag:active{transform:scale(.94)}.mtag.sel{color:#fff;background:color-mix(in srgb,var(--c) 34%,transparent);box-shadow:inset 0 0 0 1.5px var(--c)}
+.panel{border-radius:28px;padding:16px;background:var(--surface)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--faint)}
+.wc{width:100%;max-width:38px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--off);color:var(--c)}
+.wc.on{background:color-mix(in srgb,var(--c) 22%,transparent)}.wc.tdy{box-shadow:0 0 0 1.5px #fff}.wd.fut{opacity:.35}
+.mp{--c:#FFC61A;border-radius:28px;padding:16px 16px 16px;text-align:center;overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,#0b0b0c),color-mix(in srgb,var(--c) 5%,#060606))}
+.mdate{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.mface{display:block;width:150px;height:150px;margin:20px auto 12px}
+.mface.pop{animation:pop .42s cubic-bezier(.2,1.6,.4,1)}
+.mname{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.dial{display:block;width:calc(100% + 32px);margin:6px -16px 10px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.dial:active{cursor:grabbing}.dial:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.mgo{width:100%;height:52px;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:600;transition:transform .45s var(--spring),background .3s,color .3s}
+.mgo:active{transform:scale(.96)}.mgo.clr{background:rgba(255,255,255,.12);color:#fff}
+.mp .mtags{justify-content:center}
