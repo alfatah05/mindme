@@ -19,6 +19,12 @@ body.prof .pslot{background:transparent}
 @keyframes slOutL{from{transform:none}to{transform:translateX(calc(-100% - 32px))}}
 @keyframes slOutR{from{transform:none}to{transform:translateX(calc(100% + 32px))}}
 
+/* Full-width .field: outline mockup (offset +2px) terpotong oleh #stage overflow:hidden.
+   Pakai inset agar ring tetap terlihat di Edit profile, notes, dll. */
+input.field:focus-visible{
+  outline-offset:-2px;
+}
+
 /* ---------- judul header ---------- */
 .hd-tw{position:relative;display:grid;min-width:0}
 .hd-t,.hd-g{grid-area:1/1;min-width:0;display:flex;align-items:center}
