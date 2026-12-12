@@ -32,14 +32,16 @@ const newKey = () => 's' + ++slotSeq;
 const peekTop = (m: HTMLElement | null, st: HTMLElement | null): number =>
   m && st ? Math.max(0, m.getBoundingClientRect().top - st.getBoundingClientRect().top) : 0;
 
-/** Halaman tetangga saat geser (lokasi sintetis untuk <Routes location>). */
-interface Peek {
-  l: Location | null;
-  r: Location | null;
+/** Halaman tetangga saat geser (lokasi sintetis untuk <Routes location>). Setelah pindah lewat geser,
+ *  slot tetangga ini dipromosikan jadi slot aktif (key sama) sehingga halamannya tidak dipasang ulang (tanpa kedip). */
+interface PeekSlot {
+  key: string;
+  side: 'l' | 'r';
+  loc: Location;
   top: number;
 }
-const peekLoc = (i: number, side: string): Location | null =>
-  i < 0 ? null : { pathname: pathOf(TABS[i][0]), search: '', hash: '', state: null, key: 'peek-' + side };
+const peekSlot = (i: number, side: 'l' | 'r', top: number): PeekSlot | null =>
+  i < 0 ? null : { key: newKey(), side, top, loc: { pathname: pathOf(TABS[i][0]), search: '', hash: '', state: null, key: 'peek' } };
 
 export function AppShell() {
   const location = useLocation();
@@ -50,12 +52,17 @@ export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const swiped = useRef(false);
-  const [peek, setPeek] = useState<Peek | null>(null);
+  const [peeks, setPeeks] = useState<PeekSlot[]>([]);
 
   const [slots, setSlots] = useState<Slot[]>(() => [{ key: newKey(), loc: location, cls: '', top: 0 }]);
   const cur = slots[0];
-  if (cur.loc !== location) {
-    const dir = !swiped.current && cur.loc.pathname !== pathname && canAnimate() ? slideDir(cur.loc.pathname, pathname) : 0;
+  if (cur.loc !== location && swiped.current) {
+    // pindah lewat geser: halaman tetangga yang sudah tampil menjadi halaman aktif
+    const p = peeks.find((x) => x.loc.pathname === pathname);
+    setSlots([p ? { key: p.key, loc: location, cls: '', top: 0 } : { ...cur, loc: location, cls: '' }]);
+    setPeeks([]);
+  } else if (cur.loc !== location) {
+    const dir = cur.loc.pathname !== pathname && canAnimate() ? slideDir(cur.loc.pathname, pathname) : 0;
     if (dir) {
       const m = document.getElementById('main');
       const top = m ? m.scrollTop : 0;
@@ -97,12 +104,15 @@ export function AppShell() {
       if (ui.sheet || ui.menu || slotsRef.current.length > 1) return -1;
       return mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
     },
-    peek: (l, r) => setPeek({ l: peekLoc(l, 'l'), r: peekLoc(r, 'r'), top: peekTop(mainRef.current, stageRef.current) }),
+    peek: (l, r) => {
+      const top = peekTop(mainRef.current, stageRef.current);
+      setPeeks([peekSlot(l, 'l', top), peekSlot(r, 'r', top)].filter((x): x is PeekSlot => !!x));
+    },
     commit: (i) => {
       swiped.current = true;
       nav.go(TABS[i][0]);
     },
-    cancel: () => setPeek(null),
+    cancel: () => setPeeks([]),
   });
 
   // Pindah halaman: scroll #main ke atas tanpa animasi; menu ditutup. Setelah geser: #stage kembali ke posisi 0.
@@ -110,7 +120,6 @@ export function AppShell() {
     if (swiped.current) {
       swiped.current = false;
       resetStage(stageRef.current);
-      setPeek(null);
     }
     scrollMainTop();
     useUi.getState().closeMenu();
@@ -147,29 +156,23 @@ export function AppShell() {
         <main className="scroller" id="main" ref={mainRef}>
           <HeaderBar slot={cur.key} />
           <div id="stage" ref={stageRef}>
-            {slots.map((s, i) => (
+            {/* satu daftar ber-key: slot aktif, slot keluar, lalu halaman tetangga (agar tetangga bisa dipromosikan tanpa dipasang ulang) */}
+            {[
+              ...slots.map((s, i) => ({ key: s.key, loc: s.loc, cls: 'pslot' + s.cls, out: i > 0, top: i > 0 ? -s.top : 0 })),
+              ...peeks.map((p) => ({ key: p.key, loc: p.loc, cls: 'pslot peek ' + p.side, out: false, top: p.top, peek: true })),
+            ].map((s) => (
               <div
                 key={s.key}
-                className={'pslot' + s.cls}
-                ref={i > 0 ? outRef : undefined}
-                aria-hidden={i > 0 ? true : undefined}
-                style={i > 0 ? { top: -s.top } : undefined}
+                className={s.cls}
+                ref={s.out ? outRef : undefined}
+                aria-hidden={s.out || 'peek' in s ? true : undefined}
+                style={s.top ? { top: s.top } : undefined}
               >
                 <SlotContext.Provider value={s.key}>
                   <AppRoutes location={s.loc} />
                 </SlotContext.Provider>
               </div>
             ))}
-            {peek &&
-              (['l', 'r'] as const).map((side) =>
-                peek[side] ? (
-                  <div key={'peek-' + side} className={'pslot peek ' + side} aria-hidden="true" style={{ top: peek.top }}>
-                    <SlotContext.Provider value={'peek-' + side}>
-                      <AppRoutes location={peek[side]!} />
-                    </SlotContext.Provider>
-                  </div>
-                ) : null,
-              )}
           </div>
         </main>
         <div className="dockfade"></div>

@@ -118,11 +118,9 @@ export function HabitsPage() {
     if (sheet?.type === 'detail' && habits && !detail) useUi.getState().closeSheet();
   }, [sheet, habits, detail]);
 
-  // Ganti isi detail <-> form: $('.sheet').scrollTop=0. Check-in di detail tidak mengubah scrollTop.
+  // Ganti isi detail <-> form: $('.sheet').scrollTop=0 dilakukan <Sheet swapKey> saat isi baru tampil.
+  // Check-in di detail tidak mengubah scrollTop.
   const sheetType = showSheet ? sheet!.type : null;
-  useLayoutEffect(() => {
-    if (sheetType && sheetRef.current) sheetRef.current.scrollTop = 0;
-  }, [sheetType]);
 
   const onDetailCheck = useCallback((h: Habit) => void checkIn(h, true), [checkIn]);
 
@@ -150,7 +148,6 @@ export function HabitsPage() {
       if (old && (old.name !== nm || old.icon !== d.icon || old.color !== d.color || old.target !== d.target)) forceFull.current = true;
       await habitRepo.update(d.id, input);
       useUi.getState().swapSheet({ type: 'detail', id: d.id });
-      if (sheetRef.current) sheetRef.current.scrollTop = 0;
       toast('Habit saved');
       return;
     }

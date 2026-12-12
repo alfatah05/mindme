@@ -2,7 +2,7 @@
 // header.top > .tl (h1.ttl / button.tback#b-back) + .tr (.apill aksi + #b-gomore, avatar #b-prof).
 // Animasi ala iOS (tambahan di luar mockup):
 // - judul lama memudar + bergeser keluar, judul baru masuk dari arah navigasi;
-// - lebar pill aksi berubah halus, ikon lama memudar, ikon baru muncul; pill/avatar menyusut bila tidak dipakai;
+// - lebar pill aksi berubah halus (ikon langsung berganti, tanpa fade); pill/avatar menyusut bila tidak dipakai;
 // - avatar tidak pernah dipasang ulang (tanpa kedip foto).
 // Kurva: var(--ease) (cubic-bezier(.32,.72,0,1)), sama dengan tab bar dan sheet.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -59,8 +59,6 @@ export function HeaderBar({ slot }: { slot: string }) {
   const hasActs = !!p.actions || !p.sub;
   const pillRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const lastHtml = useRef({ path: pathname, html: '' });
-  const [ghost, setGhost] = useState<{ id: number; html: string } | null>(null);
 
   useLayoutEffect(() => {
     const pill = pillRef.current;
@@ -68,18 +66,7 @@ export function HeaderBar({ slot }: { slot: string }) {
     if (!pill || !inner) return;
     const w = hasActs ? inner.offsetWidth + 20 : 0;
     if (pill.style.width !== w + 'px') pill.style.width = w + 'px';
-    const html = inner.innerHTML;
-    if (lastHtml.current.path !== pathname) {
-      const old = lastHtml.current.html;
-      if (motion && old && old !== html) setGhost({ id: Date.now(), html: old.replace(/\sid="[^"]*"/g, '') });
-      lastHtml.current = { path: pathname, html };
-    } else lastHtml.current.html = html;
   });
-  useEffect(() => {
-    if (!ghost) return;
-    const t = setTimeout(() => setGhost(null), HEADER_MS);
-    return () => clearTimeout(t);
-  }, [ghost]);
 
   const vars = { ['--dx' as string]: dx } as CSSProperties;
 
@@ -116,11 +103,10 @@ export function HeaderBar({ slot }: { slot: string }) {
       </div>
       <div className="tr">
         <div className={'apill hd-p' + (hasActs ? '' : ' off')} ref={pillRef} aria-hidden={hasActs ? undefined : true}>
-          <div className={'hd-pi' + (motion ? ' in' : '')} key={motion ? pathname : 'x'} ref={innerRef}>
+          <div className="hd-pi" ref={innerRef}>
             {p.actions}
             {!p.sub && <TopButton id="b-gomore" icon="more" label="More" onClick={() => nav.go('more')} />}
           </div>
-          {ghost && <div key={ghost.id} className="hd-pg" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ghost.html }} />}
         </div>
         <Avatar
           id="b-prof"
