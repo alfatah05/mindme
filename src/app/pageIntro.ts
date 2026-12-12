@@ -1,21 +1,30 @@
 // Kontrol animasi stagger masuk halaman.
-// - Sub halaman: selalu animasi setiap kali masuk (komponen baru di-mount).
-// - Tab utama: key pane stabil (peek-0..3) → komponen HANYA re-mount saat load awal
-//   atau setelah kembali dari sub (panes dikosongkan). Jadi cukup: intro = true on mount.
-//   Pindah antar tab utama TIDAK me-remount → tidak ada stagger.
-import { useState } from 'react';
+// - Class "intro" dipasang saat mount, lalu dilepas otomatis setelah animasi selesai.
+//   Supaya check-in / update data tidak memutar ulang rise, dan transition :active (spring)
+//   tidak bentrok dengan animation transform.
+// - Tab utama hanya re-mount saat load / kembali dari sub (key peek stabil),
+//   jadi pindah antar tab utama tidak memicu stagger.
+import { useEffect, useState } from 'react';
 import { canAnimate } from './motion';
+
+/** Durasi rise + stagger max (~8 item × 45ms) + buffer. */
+const INTRO_MS = 900;
 
 /**
  * true = pasang class "intro" di root halaman ini.
- * Nilai di-capture sekali saat mount supaya animasi tidak terpotong re-render.
+ * Otomatis jadi false setelah INTRO_MS supaya animasi one-shot.
  */
-export function usePageIntro(kind: 'main' | 'sub'): boolean {
-  const [v] = useState(() => canAnimate());
-  // kind disimpan untuk dokumentasi / future use; perilaku sama: animasi on mount.
-  void kind;
-  return v;
+export function usePageIntro(_kind: 'main' | 'sub'): boolean {
+  const [on, setOn] = useState(() => canAnimate());
+
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setTimeout(() => setOn(false), INTRO_MS);
+    return () => window.clearTimeout(t);
+  }, [on]);
+
+  return on;
 }
 
-/** @deprecated tidak diperlukan lagi; dibiarkan no-op agar import lama tidak putus. */
+/** @deprecated no-op, dibiarkan agar import lama tidak putus. */
 export function markLeftMain(): void {}

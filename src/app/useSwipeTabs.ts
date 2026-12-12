@@ -1,13 +1,10 @@
 // Gestur geser antar 4 tab utama (tambahan di luar mockup).
-// - Semua panel bertanda data-tab di-transform per frame (cache 4 tab).
-// - Indikator tab ikut bergeser proporsional; onNear untuk header saat lewat 50%.
-// - Lepas jari: snap dengan kurva var(--ease); ujung kiri/kanan efek karet.
-// - Snap bisa diputus: sentuhan baru saat settling langsung commit/cancel lalu gestur baru (spam-swipe).
+// PAGE_GAP = 0 supaya tidak ada celah hitam antar panel saat geser.
 import { useEffect, useRef, type RefObject } from 'react';
 import { TABS } from './routes';
 
-/** Jarak antar halaman saat geser — kecil supaya tidak kelihatan celah hitam. */
-export const PAGE_GAP = 24;
+/** Jarak antar halaman saat geser. 0 = tempel, tanpa celah. */
+export const PAGE_GAP = 0;
 const LOCK = 8;
 const SNAP_MS = 420;
 /** Elemen dengan gestur/scroll horizontal sendiri: geser halaman tidak dimulai dari sini. */
@@ -16,15 +13,10 @@ const SKIP = '.dial, .chips, .frow, input, textarea, select, [contenteditable="t
 export interface SwipeTabsOptions {
   main: RefObject<HTMLElement>;
   stage: RefObject<HTMLElement>;
-  /** indeks tab utama aktif bila geser boleh dimulai, selain itu -1 */
   canStart: () => number;
-  /** pasang/selaraskan cache tab — dipanggil saat lock horizontal */
   peek: (left: number, right: number) => void;
-  /** pindah ke tab i (setelah snap selesai, atau saat diganggu sentuhan baru) */
   commit: (i: number) => void;
-  /** geser dibatalkan */
   cancel: () => void;
-  /** tab terdekat selama geser (untuk header); -1 saat tidak geser */
   onNear?: (i: number) => void;
 }
 
@@ -120,7 +112,6 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
     };
 
     const start = (e: TouchEvent) => {
-      // Spam-swipe: putus snap yang sedang jalan, commit jika sudah menuju tab lain.
       if (settling) {
         const shouldCommit = settleTo >= 0 && settleTo !== idx;
         finishSettle(shouldCommit);
@@ -197,7 +188,6 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
       const ease = ms + 'ms var(--ease)';
       settling = true;
       settleTo = to;
-      // Snap: geser strip seolah idx tetap, off menuju targetOff (setara pindah ke `to`).
       paintAll(st, idx, targetOff, w, 'transform ' + ease);
       if (i) {
         i.style.transition = 'transform ' + ease;
@@ -223,7 +213,7 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
   }, []);
 }
 
-/** Reset transform panel setelah pindah tab lewat geser (dipanggil di layout effect, sebelum paint). */
+/** Reset transform panel setelah pindah tab lewat geser. */
 export function resetStage(st: HTMLElement | null): void {
   if (!st) return;
   st.classList.remove('swiping');
