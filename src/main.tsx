@@ -3,6 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './styles/fonts.css';
 import './styles/mockup.css';
+import './styles/motion.css';
 import App from './App';
 import { bootstrap } from './db/bootstrap';
 import { registerSW } from 'virtual:pwa-register';

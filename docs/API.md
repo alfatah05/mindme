@@ -105,7 +105,10 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 ## Stage 4B — Komponen shell dan umum, halaman placeholder
 
 ### src/components
-- `TopBar({title, sub?, actions?, avatar=true})` — `header.top > .tl` (`h1.ttl` atau `button.tback#b-back` ikon left 14/2.6 + `span.ttl`, memanggil `useNav().back`) + `.tr` (`.apill` berisi `actions` + `#b-gomore` bila bukan sub, lalu avatar `#b-prof` → Profile). `.apill` tidak dirender bila kosong.
+- `TopBar({title, sub?, actions?, avatar=true})` — tidak merender DOM; mendaftarkan isi header ke `store/headerStore` (`useHeader.put/drop`, per slot `SlotContext`). Header dirender oleh `HeaderBar`.
+- `HeaderBar({slot})` (di AppShell, sebelum `#stage`, persisten) — `header.top > .tl > .hd-tw` (judul aktif `.hd-t`: `h1.ttl` atau `button.tback#b-back` ikon left 14/2.6 + `span.ttl` → `useNav().back`; judul lama `.hd-g` aria-hidden memudar keluar) + `.tr` (`.apill.hd-p` berisi `actions` + `#b-gomore` bila bukan sub, lebar dianimasikan; `.off` bila kosong; ikon lama `.hd-pg` memudar) + avatar `#b-prof` yang selalu terpasang (`.hd-off` + tabIndex -1 bila `avatar=false`). Tambahan di luar mockup: animasi ala iOS, kurva `var(--ease)`, CSS di `styles/motion.css`.
+- `app/motion.ts` — `canAnimate()` (matchMedia + reduced motion), `slideDir(from,to)` (±1 hanya antar akar 4 tab utama), `headerDir(from,to)` (arah tab / kedalaman navigasi), `SLIDE_MS=550`, `HEADER_MS=450`.
+- AppShell: halaman dirender dalam `div.pslot` per slot (`AppRoutes location`). Pindah antar akar 4 tab utama → slot baru `.enter-r/.enter-l`, slot lama `.out.exit-l/.exit-r` (absolute, inert, aria-hidden, offset scroll lama) dihapus setelah `SLIDE_MS`; .55s `var(--ease)`, geser `±(100% + 32px)`. Navigasi lain tanpa geser (tanpa animasi saat reduced motion / jsdom).
 - `TopButton({id, icon, label, ...button})` — `ib()` mockup, ikon 22/2.1.
 - `TabBar()` — `.tabs#tabs` + `i.ind` (lebar `calc((100% - 12px)/4)`, `translateX(idx*100%)`) + 4 `button.tab[data-t]`; tab aktif = `tabOf`.
 - `Avatar({img?, name?, big?, as='button'|'span', ...})` — foto / inisial `<b>` / ikon user (22/2 atau 44/1.8 bila big).

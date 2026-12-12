@@ -1,9 +1,9 @@
-// Header renderTop() mockup: header.top > .tl (h1.ttl atau tombol kembali .tback) + .tr (.apill aksi + avatar).
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+// TopBar: halaman mendeklarasikan isi header renderTop() mockup (judul, sub, aksi, avatar).
+// Tidak merender DOM sendiri: isinya didaftarkan ke headerStore dan dirender oleh <HeaderBar/> yang persisten
+// (lihat components/HeaderBar.tsx), agar avatar/pill/judul tidak dipasang ulang dan bisa beranimasi saat pindah halaman.
+import { useContext, useId, useLayoutEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Icon } from './Icon';
-import { Avatar } from './Avatar';
-import { useNav } from '../app/routes';
-import { useAppData } from '../hooks/useAppData';
+import { SlotContext, useHeader } from '../store/headerStore';
 
 export interface TopButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   id: string;
@@ -31,31 +31,12 @@ export interface TopBarProps {
 }
 
 export function TopBar({ title, sub = false, actions, avatar = true }: TopBarProps) {
-  const nav = useNav();
-  const data = useAppData();
-  const p = data?.profile;
-  const hasActs = !!actions || !sub;
-  return (
-    <header className="top">
-      <div className="tl">
-        {sub ? (
-          <button className="tback" id="b-back" aria-label="Back" onClick={nav.back}>
-            <Icon name="left" size={14} strokeWidth={2.6} />
-            <span className="ttl">{title}</span>
-          </button>
-        ) : (
-          <h1 className="ttl">{title}</h1>
-        )}
-      </div>
-      <div className="tr">
-        {hasActs && (
-          <div className="apill">
-            {actions}
-            {!sub && <TopButton id="b-gomore" icon="more" label="More" onClick={() => nav.go('more')} />}
-          </div>
-        )}
-        {avatar && <Avatar id="b-prof" aria-label="Profile" img={p?.img} name={p?.name} onClick={() => nav.go('profile')} />}
-      </div>
-    </header>
-  );
+  const slot = useContext(SlotContext);
+  const owner = useId();
+  // Setiap render halaman memperbarui isi header (aksi bisa berubah, mis. aria-pressed pin).
+  useLayoutEffect(() => {
+    useHeader.getState().put(slot, owner, { title, sub, actions, avatar });
+  });
+  useLayoutEffect(() => () => useHeader.getState().drop(slot, owner), [slot, owner]);
+  return null;
 }

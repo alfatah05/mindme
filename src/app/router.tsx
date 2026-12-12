@@ -1,5 +1,5 @@
 // Route aplikasi (BUILD.md §4). Halaman dirender di dalam #stage oleh AppShell.
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, type Location } from 'react-router-dom';
 import { PATHS } from './routes';
 import { HabitsPage } from '../features/habits/HabitsPage';
 import { NotesPage } from '../features/notes/NotesPage';
@@ -12,9 +12,9 @@ import { RecapPage } from '../features/recap/RecapPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { EditProfilePage } from '../features/profile/EditProfilePage';
 
-export function AppRoutes() {
+export function AppRoutes({ location }: { location?: Location }) {
   return (
-    <Routes>
+    <Routes location={location}>
       <Route path={PATHS.habits} element={<HabitsPage />} />
       <Route path={PATHS.notes} element={<NotesPage />} />
       <Route path={PATHS.folder} element={<NotesPage />} />
