@@ -34,7 +34,7 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Remove TS config so Cap uses capacitor.config.json
+      - name: Prefer JSON Capacitor config
         run: rm -f capacitor.config.ts
 
       - name: Sync Capacitor (Android)
@@ -54,13 +54,17 @@ jobs:
           path: |
             cap-doctor.log
             cap-sync.log
+          if-no-files-found: ignore
           retention-days: 3
 
       - name: Fail if sync failed
         if: steps.sync.outcome != 'success'
         run: |
-          echo "cap sync failed — see cap-logs artifact"
-          cat cap-sync.log || true
+          echo "===== cap-sync.log ====="
+          cat cap-sync.log || echo '(no log)'
+          # Surface tail of the log as a GitHub annotation (visible via API)
+          MSG=$(tail -c 1800 cap-sync.log 2>/dev/null | tr '\n' ' ' | tr -cd '[:print:] ')
+          echo "::error title=cap sync failed::${MSG}"
           exit 1
 
       - name: Setup Java
