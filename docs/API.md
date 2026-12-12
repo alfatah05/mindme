@@ -65,3 +65,39 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 
 **hooks/useLive.ts**: `useLive(query, deps?, initial?)`: useLiveQuery dengan default.
 **hooks/useAppData.ts**: `useAppData():AppData|undefined` (objek S reaktif; undefined hanya sebelum query pertama), `reuseAppData(prev, next):AppData` (mempertahankan referensi habit/note/folder/reminder/set/mood/profile yang tidak berubah agar komponen memo tidak render ulang).
+
+## Stage 4A — Store, hooks, platform web, router, shell
+
+### src/store/uiStore.ts
+- `useUi` (Zustand) state: `intro, sort, range, off, year, sel, nsort ('new'|'old'|'az'), folder, back, confirm ('del'|'rdel'|'reset'|'wipe'|null), pop, mx, from, editFrom, sheet, draft, menu`.
+- Tipe: `TabName`, `NoteSort`, `HabitDraft`, `FolderDraft`, `ReminderDraft`, `NoteEditDraft`, `Draft`, `SheetState` (`detail{id}|add|rem|fld`), `MenuItem{label,danger?,sel?,fn}`, `MenuState{anchor,items,seq}`, `ConfirmKey`.
+- Aksi: `set, setSort, setNoteSort, setRange (off=0, sel=null), setOff (sel=null), setSel, setYear, setBack, setPop, setMx, askConfirm(k) (batal otomatis 3 dtk), clearConfirm, openSheet(s,draft?), swapSheet(s,draft?), closeSheet (sheet & confirm null), setDraft, patchDraft, openAdd (draft star/warna acak/target 1), openMenu(el,items), closeMenu, resetForNav`.
+- `randomColor()`, `useIntroOnce()` (nilai intro saat halaman dipasang; class `intro` tidak hilang di tengah animasi).
+
+### src/store/toastStore.ts
+- `useToastStore` `{msg, show, seq}`; `toast(msg)` tampil 1,9 dtk, timer di-reset.
+
+### src/hooks
+- `useToday(): Date` — tengah malam lokal; ganti hari setelah 00:00 dan saat `visibilitychange` (terlihat).
+- `useTick(ms=15000): Date`.
+- `useEscape(handler, active=true)`.
+- `grow(el)`, `useAutoGrow(ref, value)` — scrollTop #main dipertahankan.
+
+### src/platform (web)
+- `haptics.ts`: `buzz()` (vibrate(12) bila aktif), `setHapticsEnabled(on)`, `hapticsEnabled()`.
+- `clipboard.ts`: `copy(text, okMsg): Promise<boolean>`; gagal → toast "Copy is blocked here".
+
+### src/app/routes.ts
+- `PATHS`, `folderPath(id)`, `notePath(id?)`, `SUBT`, `isSub(t)`, `TABS` ([tab, ikon, label]), `routeInfo(pathname) → {tab, folderId?, noteId?}`, `pathOf(t)`, `tabOf(t, from)`, `scrollMainTop()`, `backTarget(info, ui)` (murni).
+- `useNav() → {info, active, go(t), back(), openFolder(id), openNote(id?), editProfileFromProfile()}`.
+  - `go`: no-op bila tab sama; catat `from` saat tab utama → sub halaman; reset `sel/back/mx`; ke Notes → `folder=null`.
+  - `back`: editor note → Notes/folder asal; editprofile dari Profile → Profile; folder → root Notes; analyze/recap/editprofile → More; More/Profile → `from` atau Habits.
+
+### src/app/router.tsx
+- `AppRoutes()` — route BUILD.md §4; path tak dikenal → `/`. Halaman diimpor sebagai named export (`HabitsPage`, `NotesPage` (root + folder), `NoteEditorPage`, `MoodPage`, `RemindersPage`, `MorePage`, `AnalyzePage`, `RecapPage`, `ProfilePage`, `EditProfilePage`).
+
+### src/app/AppShell.tsx / src/App.tsx
+- DOM mockup: `.app > main.scroller#main > #stage`, `.dockfade`, `nav.tabbar[aria-label=Main]` berisi `<TabBar/>` (merender `.tabs#tabs`), lalu `<Toast/>` (`.toast#toast`) dan `<Menu/>` di luar `.app`.
+- `body.nodock` (sub halaman / folder Notes), `body.prof` + `--pc` (warna habit streak tertinggi) di Profile; scroll #main ke atas tiap ganti path; menu ditutup; `intro=false` setelah mount; sinkron haptics dari settings.
+- `App`: `HashRouter > SvgDefs + AppShell`.
+- Kontrak untuk Stage 4B: `TabBar` merender `<div className="tabs" id="tabs">`; `Toast` membaca `useToastStore`; `Menu` membaca `useUi().menu`.
