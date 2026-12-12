@@ -41,6 +41,9 @@ export interface HabitDetailSheetProps {
 }
 
 const TILE: CSSProperties = { minHeight: '132px' };
+/** Jarak Check in -> Delete 10px seperti sheet reminder (Save -> Delete): .stick punya padding bawah 14px + safe area,
+ *  jadi Delete ditarik naik sebesar selisihnya (di atas lapisan .stick agar tidak tertutup gradien). */
+const DEL: CSSProperties = { marginTop: 'calc(-4px - env(safe-area-inset-bottom, 0px))', height: '50px', position: 'relative', zIndex: 3 };
 
 export function HabitDetailSheet({ habit: h, today, onCheck, onEdit, onDelete }: HabitDetailSheetProps) {
   const s = streak(h, today);
@@ -134,7 +137,7 @@ export function HabitDetailSheet({ habit: h, today, onCheck, onEdit, onDelete }:
           {dn ? 'Undo today' : 'Check in'}
         </button>
       </div>
-      <ConfirmButton className="cta danger" data-del={h.id} style={{ marginTop: '10px', height: '50px' }} confirmKey="del" onConfirm={() => onDelete(h)}>
+      <ConfirmButton className="cta danger" data-del={h.id} style={DEL} confirmKey="del" onConfirm={() => onDelete(h)}>
         {(armed) => (armed ? 'Tap again to delete' : 'Delete habit')}
       </ConfirmButton>
     </>

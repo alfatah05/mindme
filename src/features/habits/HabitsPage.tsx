@@ -232,7 +232,7 @@ export function HabitsPage() {
         }
       />
       <section>{body}</section>
-      <Sheet show={showSheet} sheetRef={sheetRef}>
+      <Sheet show={showSheet} sheetRef={sheetRef} swapKey={sheetType}>
         {sheetBody}
       </Sheet>
     </div>
