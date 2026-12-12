@@ -10,3 +10,23 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 - `src/main.tsx`: impor `fonts.css` → `mockup.css`, render `<App/>` ke `#root` (StrictMode). Belum ada bootstrap/SW.
 - `src/App.tsx`: default export `App`: `<SvgDefs/>` + `<div className="app"/>`.
 - `index.html`: apple-touch-icon dan script entry relatif (`./`), ditambah `<link rel="icon" href="./icons/favicon.ico">`.
+
+## Stage 2 (src/domain, semua fungsi murni; "today"/"now" selalu argumen)
+
+**types.ts**: `DayKey`, `Habit {id,name,icon,color,target,log}`, `Note {id,title,body,color?,pin,ts,folder?}`, `Folder {id,name,color}`, `MoodEntry {v,tags}`, `MoodMap`, `ReminderFreq`, `EventReminder {kind:'event',date,...}`, `RoutineReminder {kind:'routine',freq,days(0=Sen),dom,...}`, `Reminder`, `LegacyReminder {id,label,time,days,habit?,on}`, `ReminderLike`, `Profile {name,img}`, `Settings {reminder,time,haptics}`, `AppData {habits,set,folders,notes,mood,rem,profile}`, `AnalyzeRange`, `HabitSortMode`.
+
+**constants.ts**: `PICK`, `COLORS`, `MN`, `MC`, `TAGS`, `DL`, `DN`, `LV`, `STORAGE_KEY='habitgrid.v1'`, `MONTHS`.
+
+**dates.ts**: `pad(n)`, `tk(d):DayKey`, `addD(d,n)`, `mid(d)`, `today(now?)` (alias `T`), `parseK(k)`, `dowMon(d)` (0=Senin), formatter `fmtMD`, `fmtLong`, `fmtRow`, `fmtWd`, `fmtSince`, `fmtMonthYear`.
+
+**metrics.ts**: `cnt(h,d)`, `isDone(h,d)`, `isPartial(h,d)`, `streak(h,today)`, `bestStreak(h,today)`, `total(h)`, `habitsActiveOn(habits,d)` (kini semua habit; lihat §5.4), `ratioDay(habits,d)`, `rateRange(h,days,today)`, `eachDay(s,e,today,fn)`, `monthGoal(h,today):{done,days,pct}`. `d` = Date atau DayKey.
+
+**habitSort.ts**: `sortHabits(habits, mode, day, today): Habit[]` (default/streak/todo; salinan, stabil).
+
+**analyze.ts**: `Period {s,e,n,label}`, `periodFor(r,o,today)`, `sumRange(habits,p,today)`, `avgRange(habits,p,today)` (0..1), `points(habits,p,r,today):(number|null)[]` (0..100), `lerpC(a,b,t)`, `valColor(v)`, `xLabel(i,p,r)`, `rateNote(avgPct)`, `byHabit(habits,p,today):{habit,pc}[]`, `CHART`, `chartGeometry(pts,p,r,sel):ChartGeometry` ({W,H,L,R,Tp,B,iw,ih,grid[{v,y}],vlines[],xLabels[{i,x,text}],xFont,d,dots[{i,x,y,v,r,strokeWidth,stroke,sel}]}).
+
+**recap.ts**: `LV`, `recapLevel(r)`, `recapColor(r)`, `recapYear(habits,y,today):{year,cells[{key,fut,ratio,color}],days,total,perfect,avg(0..100),best}`, `recapSummaryText(y,total,avg,perfect)`.
+
+**mood.ts**: `moodOf(mood,d)`, `mix(x)`, `mouthPath(x)`, `dialTicks(x):DialTick[]` ({x1,y1,x2,y2,stroke,strokeWidth,opacity}), `moodRecapYear(mood,y,today):{cells[{key,fut,v,color}],n,avg,avgColor,avgName,counts,rows[{v,name,color,count,pct}]}`.
+
+**reminders.ts**: `atOf(r,now):Date|null`, `fmtCD(ms)`, `whenTxt(at,now)`, `freqTxt(r)`, `nextRem(rem,set,now):{title,at}|null`, `remSub(rem,set,now)`, `groupReminders(rem,now):{upcoming,routines,passed}`.
