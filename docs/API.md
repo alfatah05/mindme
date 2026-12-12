@@ -156,3 +156,24 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 
 ### src/components
 - `SheetHeader`: tombol X kini `data-close=""` (sama dengan atribut mockup).
+
+## Stage 6 — Notes
+
+### src/domain/notes.ts (baru; logika murni sesuai aturan global no. 12)
+- `NoteSortMode` = `'new'|'old'|'az'`.
+- `noteDate(ts, today?): string` — "Today" atau `fmtRow` ("Wed, Dec 9"; kapital lewat CSS).
+- `notesIn(notes, folder, sort): Note[]` — filter folder (`''` = root), pin di atas, Newest / Oldest / Title A–Z (localeCompare).
+- Tes: `src/domain/__tests__/notes.test.ts` (2 tes).
+
+### src/features/notes
+- `NotesPage()` — root (`/notes`): `.frow` FolderCard (bila ada folder) + `.notes` NoteCard root; folder (`/notes/folder/:id`): sub header nama folder, note folder `.nc.tinted --c`; folder tidak ada → `replace` ke `/notes`. Empty: "Nothing here yet.<br>Tap Add to write a note.". `#b-nsort` → `sortItems`; `#b-addnote` → root: menu `addItems`, folder: note baru langsung. Memasang `<Sheet>` untuk `sheet.type === 'fld'`.
+- `openFolderSheet(f?)` — draft folder (lama / baru warna acak) + `openSheet({type:'fld'})`.
+- `saveFolderDraft(d): Promise<void>` — trim nama, tutup sheet, `folderRepo.save`, toast "Folder saved"/"Folder added".
+- `NoteCard({note, tint?, today, onOpen, onMenu})` (memo) — `.nc(.tinted)[data-note]`, h4 / "Untitled", p isi, `.nf` tanggal + pin 14/2.1 + `button.dots3[data-nm]` (dots 20/2.4). Klik titik tiga tidak membuka editor.
+- `FolderCard({folder, count, onOpen, onMenu})` (memo) — `.fld[--c][data-fld] > .fb0 > .pp (3+2 garis) + .fb (strong nama, small jumlah, dots3[data-fm])`.
+- `FolderSheet({draft, onChange, onSubmit})` — "New folder"/"Edit folder", `input.field#fo-name` (maks 20), `ColorDots`, `button.cta#fo-save` "Save folder" (disabled bila kosong; Enter tidak menyimpan, sama mockup).
+- `noteMenus.ts`: `NOTE_SORTS`, `sortItems(cur)`, `addItems({newNote,newFolder})`, `moveItems(note, folders)` (No folder + folder, centang; toast "Removed from folder"/"Moved to {nama}"), `noteItems(note, folders, {anchor, edit})` (Pin to top/Unpin · Edit · Move to folder (submenu 10 ms kemudian; tanpa folder → toast "Create a folder first") · Delete langsung, toast "Note deleted"), `folderItems(folder, {edit, newNoteHere})` (Rename or recolor · New note here · Delete folder, toast "Folder deleted · notes kept"), `editorItems(curFolder, folders, {move, del})` (No folder + folder · Delete note). Semua `MenuItem[]`.
+- `NoteEditorPage()` — `/notes/edit/:id?`; id tidak dikenal (atau tanpa id) = note baru di `ui.folder`, judul difokuskan. `textarea#n-title` (rows 1, maks 40, `\n`→spasi, Enter → fokus isi), `.nmeta` tanggal, `textarea#n-body`; autosave tiap input; header pill kembali (nama folder / "Notes"), `#b-npin[aria-pressed]` (toast "Pinned"/"Unpinned", tanpa render ulang), `#b-nmore` → `editorItems` (pindah folder = render ulang: judul header, tanggal, textarea dipasang ulang; Delete note → daftar asal + toast). Tanpa tab bar, tanpa avatar.
+- `grow(el)` — auto-grow textarea, scroll `#main` dipertahankan. `autosave(draft)` — `ts = now`, `noteRepo.save`.
+- Note baru dari daftar memakai `nav.openNote(noteRepo.newNoteId())` sehingga URL editor sudah berisi id.
+- Tes: `src/features/notes/__tests__/notes.test.tsx` (5 tes).
