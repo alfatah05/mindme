@@ -1,9 +1,9 @@
 // Transisi antar halaman (tambahan di luar mockup, permintaan UI): arah geser dan apakah animasi boleh jalan.
 import { isSub, routeInfo, TABS, type RouteInfo } from './routes';
 
-/** Durasi geser halaman dan header (ms); sama dengan CSS di styles/motion.css (.55s var(--ease)). */
+/** Durasi geser halaman (ms). Header lebih pendek supaya tidak terasa lag. */
 export const SLIDE_MS = 550;
-export const HEADER_MS = 450;
+export const HEADER_MS = 320;
 
 /** Animasi hanya di browser nyata dan bila pengguna tidak meminta reduced motion. */
 export function canAnimate(): boolean {

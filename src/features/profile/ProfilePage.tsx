@@ -5,13 +5,13 @@ import { TopBar, TopButton } from '../../components/TopBar';
 import { Avatar } from '../../components/Avatar';
 import { Flame } from '../../components/Flame';
 import { Icon } from '../../components/Icon';
-import { useIntroOnce } from '../../store/uiStore';
 import { useNav } from '../../app/routes';
 import { useAppData } from '../../hooks/useAppData';
 import { useToday } from '../../hooks/useToday';
 import { addD, fmtSince, parseK } from '../../domain/dates';
 import { bestStreak, ratioDay, streak, total } from '../../domain/metrics';
 import type { Habit } from '../../domain/types';
+import { usePageIntro } from '../../app/pageIntro';
 
 export interface ProfileStats {
   /** tanggal log paling awal (atau hari ini) */
@@ -67,7 +67,7 @@ const Stat = ({ v, l }: { v: string | number; l: string }) => (
 );
 
 export function ProfilePage() {
-  const intro = useIntroOnce();
+  const intro = usePageIntro('sub');
   const nav = useNav();
   const data = useAppData();
   const today = useToday();
@@ -80,11 +80,11 @@ export function ProfilePage() {
     const top = st.rows[0];
     body = (
       <div className="prf">
-        <Avatar as="span" big img={p.img} name={n} />
-        <h2>{n || 'My habits'}</h2>
-        <small>Since {fmtSince.format(st.first)}</small>
+        <Avatar as="span" big img={p.img} name={n} style={{ ['--i' as string]: 0 }} />
+        <h2 style={{ ['--i' as string]: 1 }}>{n || 'My habits'}</h2>
+        <small style={{ ['--i' as string]: 2 }}>Since {fmtSince.format(st.first)}</small>
         {top && (
-          <div className="fxs">
+          <div className="fxs" style={{ ['--i' as string]: 3 }}>
             <Flame n={top.s} />
             <strong>{top.s}</strong>
             <span>
@@ -92,13 +92,13 @@ export function ProfilePage() {
             </span>
           </div>
         )}
-        <div className="fxg">
+        <div className="fxg" style={{ ['--i' as string]: 4 }}>
           <Stat v={st.tot.toLocaleString('en-US')} l="Check-ins" />
           <Stat v={st.perfect} l="Perfect days" />
           <Stat v={st.last30 + '%'} l="Last 30 days" />
           <Stat v={st.best} l="Best streak" />
         </div>
-        <div className="fxm">
+        <div className="fxm" style={{ ['--i' as string]: 5 }}>
           {st.cells.map((c, i) => (
             <i
               key={i}
@@ -109,7 +109,7 @@ export function ProfilePage() {
             ></i>
           ))}
         </div>
-        <div className="fxl">
+        <div className="fxl" style={{ ['--i' as string]: 6 }}>
           {st.rows.slice(0, 3).map((x) => (
             <div key={x.h.id} className="fxr" style={{ ['--c' as string]: x.h.color }}>
               <Icon name={x.h.icon} size={17} strokeWidth={2.1} />

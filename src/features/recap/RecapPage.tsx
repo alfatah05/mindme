@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { TopBar, TopButton } from '../../components/TopBar';
 import { Icon } from '../../components/Icon';
 import { Ring } from '../../components/Ring';
-import { useIntroOnce, useUi } from '../../store/uiStore';
+import { useUi } from '../../store/uiStore';
 import { useAppData } from '../../hooks/useAppData';
 import { useToday } from '../../hooks/useToday';
 import { fmtMD, parseK } from '../../domain/dates';
@@ -16,6 +16,7 @@ import { isDone } from '../../domain/metrics';
 import { LV, recapSummaryText, recapYear } from '../../domain/recap';
 import type { AppData, Habit } from '../../domain/types';
 import { shareText } from '../../platform/share';
+import { usePageIntro } from '../../app/pageIntro';
 import { MoodRecap } from './MoodRecap';
 
 /** Teks readout #rr untuk hari key: "Dec 9 · n of N habits"; '' untuk hari depan. */
@@ -47,13 +48,13 @@ function RecapBody({ data, year, today }: BodyProps) {
 
   return (
     <div>
-      <div className="dl">
+      <div className="dl" style={{ ['--i' as string]: 0 }}>
         <span>Jan 01</span>
         <span id="rr" style={{ color: 'var(--muted)' }}>
           {rr}
         </span>
       </div>
-      <div className="recapgrid" id="rg" onClick={onGrid}>
+      <div className="recapgrid" id="rg" style={{ ['--i' as string]: 1 }} onClick={onGrid}>
         {R.cells.map((c) => (
           <i
             key={c.key}
@@ -63,18 +64,18 @@ function RecapBody({ data, year, today }: BodyProps) {
           ></i>
         ))}
       </div>
-      <div className="dl">
+      <div className="dl" style={{ ['--i' as string]: 1 }}>
         <span></span>
         <span>Dec 31</span>
       </div>
-      <div className="legend">
+      <div className="legend" style={{ ['--i' as string]: 2 }}>
         Less{' '}
         {LV.map((c) => (
           <i key={c} style={{ background: c }}></i>
         ))}{' '}
         More
       </div>
-      <div className="tiles">
+      <div className="tiles" style={{ ['--i' as string]: 3 }}>
         <div className="tile">
           <div className="lb">
             <Icon name="half" size={16} /> Year average
@@ -104,10 +105,13 @@ function RecapBody({ data, year, today }: BodyProps) {
           <div className="note">days in a row</div>
         </div>
       </div>
-      <MoodRecap mood={data.mood} year={year} today={today} />
+      <div style={{ ['--i' as string]: 4 }}>
+        <MoodRecap mood={data.mood} year={year} today={today} />
+      </div>
       <button
         className="cta"
         id="b-share"
+        style={{ ['--i' as string]: 5 }}
         onClick={() => void shareText(recapSummaryText(year, R.total, R.avg, R.perfect), 'Summary copied')}
       >
         Share summary
@@ -117,7 +121,7 @@ function RecapBody({ data, year, today }: BodyProps) {
 }
 
 export function RecapPage() {
-  const intro = useIntroOnce();
+  const intro = usePageIntro('sub');
   const data = useAppData();
   const today = useToday();
   const year = useUi((s) => s.year);

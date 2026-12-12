@@ -9,12 +9,13 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { TopBar, TopButton } from '../../components/TopBar';
 import { Icon } from '../../components/Icon';
 import { Ring } from '../../components/Ring';
-import { useIntroOnce, useUi } from '../../store/uiStore';
+import { useUi } from '../../store/uiStore';
 import { useAppData } from '../../hooks/useAppData';
 import { useToday } from '../../hooks/useToday';
 import { addD, fmtMD } from '../../domain/dates';
 import { avgRange, byHabit, periodFor, points, rateNote, sumRange, type Period } from '../../domain/analyze';
 import type { AnalyzeRange, Habit } from '../../domain/types';
+import { usePageIntro } from '../../app/pageIntro';
 import { CompletionChart } from './CompletionChart';
 
 /** rangeLabel mockup, urutan menu #b-range. */
@@ -80,7 +81,7 @@ function AnalyzeBody({ habits, today, r, off, onChip }: BodyProps) {
 
   return (
     <div>
-      <div className="chips" id="chips">
+      <div className="chips" id="chips" style={{ ['--i' as string]: 0 }}>
         {chipOffsets(r).map((o) => (
           <button
             key={o}
@@ -92,8 +93,8 @@ function AnalyzeBody({ habits, today, r, off, onChip }: BodyProps) {
           </button>
         ))}
       </div>
-      <h2 style={{ marginTop: 20 }}>Completion over time</h2>
-      <div className="readout" id="readout">
+      <h2 style={{ marginTop: 20, ['--i' as string]: 1 }}>Completion over time</h2>
+      <div className="readout" id="readout" style={{ ['--i' as string]: 1 }}>
         {readSel === null ? (
           'Tap a point for details'
         ) : (
@@ -102,10 +103,10 @@ function AnalyzeBody({ habits, today, r, off, onChip }: BodyProps) {
           </>
         )}
       </div>
-      <div className="chartwrap" id="chart">
+      <div className="chartwrap" id="chart" style={{ ['--i' as string]: 2 }}>
         <CompletionChart pts={pts} p={p} r={r} sel={sel} anim={anim} onPick={pick} />
       </div>
-      <div className="tiles">
+      <div className="tiles" style={{ ['--i' as string]: 3 }}>
         <div className="tile">
           <div className="lb">
             <Icon name="half" size={16} /> Average rate
@@ -123,8 +124,8 @@ function AnalyzeBody({ habits, today, r, off, onChip }: BodyProps) {
           </div>
         </div>
       </div>
-      <h2>By habit</h2>
-      <div>
+      <h2 style={{ ['--i' as string]: 4 }}>By habit</h2>
+      <div style={{ ['--i' as string]: 5 }}>
         {rows.length ? (
           rows.map(({ habit: h, pc }) => (
             <div key={h.id} className="row" style={{ ['--c' as string]: h.color }}>
@@ -147,7 +148,7 @@ function AnalyzeBody({ habits, today, r, off, onChip }: BodyProps) {
 }
 
 export function AnalyzePage() {
-  const intro = useIntroOnce();
+  const intro = usePageIntro('sub');
   const data = useAppData();
   const today = useToday();
   const range = useUi((s) => s.range);
