@@ -1,6 +1,6 @@
 // viewRecap() mockup: tombol tahun ‹ › di apill (› nonaktif di tahun berjalan, opacity .35), heatmap 19 kolom
 // (#rg, hari depan class fut, warna recapColor), label Jan 01 / Dec 31, readout #rr saat sel diketuk,
-// legend Less..More, 4 tile, MoodRecap, tombol "Share summary" (salin teks, toast "Summary copied").
+// legend Less..More, 4 tile, MoodRecap, tombol "Share summary" (share native / web / salin teks).
 //
 // render() mockup (ganti tahun, data berubah, ganti hari, visibilitychange tanpa sheet) = isi dipasang ulang:
 // readout dikosongkan dan bar "By mood" tumbuh lagi.
@@ -15,7 +15,7 @@ import { fmtMD, parseK } from '../../domain/dates';
 import { isDone } from '../../domain/metrics';
 import { LV, recapSummaryText, recapYear } from '../../domain/recap';
 import type { AppData, Habit } from '../../domain/types';
-import { copy } from '../../platform/clipboard';
+import { shareText } from '../../platform/share';
 import { MoodRecap } from './MoodRecap';
 
 /** Teks readout #rr untuk hari key: "Dec 9 · n of N habits"; '' untuk hari depan. */
@@ -108,7 +108,7 @@ function RecapBody({ data, year, today }: BodyProps) {
       <button
         className="cta"
         id="b-share"
-        onClick={() => copy(recapSummaryText(year, R.total, R.avg, R.perfect), 'Summary copied')}
+        onClick={() => void shareText(recapSummaryText(year, R.total, R.avg, R.perfect), 'Summary copied')}
       >
         Share summary
       </button>
