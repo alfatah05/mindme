@@ -239,3 +239,11 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 - `MorePage()` — `/more`: grup Edit profile; Analyze + Recap (`button.set[data-go]`), grup Daily check-in (`button.set[data-s=reminder]` + `Switch`, `.set` label + `input#rtime[type=time]`), Haptic feedback (`[data-s=haptics]`), grup `[data-a=export]` "Copy data as JSON" (ikon share 20), `ConfirmButton [data-a=reset]` ('reset', "Tap again to reset" merah tebal), `ConfirmButton [data-a=wipe]` ('wipe', merah, "Tap again to delete everything"), `p.foot` "MindMe prototype · data stays in this browser".
 - `toggleSetting(k: 'reminder'|'haptics'): Promise<void>`, `copyData(): Promise<void>` (toast "Data copied").
 - Reset → `resetToSample()` (semua data contoh, profil kosong), toast "Sample data restored". Delete → `deleteAllHabits()` (hanya habit + log), toast "All habits deleted".
+
+## Stage 11 — PWA offline
+
+- `vite.config.ts`: `VitePWA` generateSW, `registerType:'autoUpdate'`, `injectRegister:false` (registrasi manual), `includeAssets` icon/favicon/font, manifest (`id/start_url/scope './'`, ikon 192/512 any + maskable-512), workbox `globPatterns **/*.{js,css,html,svg,png,ico,woff2,webmanifest}`, `navigateFallback:'index.html'`, `cleanupOutdatedCaches`, `clientsClaim`, `skipWaiting`, `maximumFileSizeToCacheInBytes` 3 MB, tanpa runtimeCaching.
+- `src/main.tsx`: `registerSW({ immediate: true })` dari `virtual:pwa-register`, cek update tiap 1 jam (`reg.update()`), tanpa UI; error registrasi dicatat di konsol.
+- `index.html`: tambah `mobile-web-app-capable`, `description`, `link rel=icon` PNG 32 (`./icons/favicon.png`); favicon.ico + apple-touch-icon relatif tetap.
+- `public/icons/maskable-512.png` (ikon 80% tengah, latar hitam), `public/icons/favicon.png` (32×32) dibuat dari icon-512.
+- `docs/PWA-CHECK.md`: langkah uji offline, update diam-diam, instal Android/iOS, perintah cek URL eksternal (bash + PowerShell), ukuran precache.

@@ -1,10 +1,11 @@
-// Entry. Stage 3A: bootstrap data (migrasi + seed) sebelum render. Service worker menyusul di Stage 11.
+// Entry. Stage 3A: bootstrap data (migrasi + seed) sebelum render. Stage 11: service worker (offline, update diam-diam).
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './styles/fonts.css';
 import './styles/mockup.css';
 import App from './App';
 import { bootstrap } from './db/bootstrap';
+import { registerSW } from 'virtual:pwa-register';
 
 async function start() {
   try {
@@ -21,3 +22,17 @@ async function start() {
 }
 
 void start();
+
+// PWA: daftarkan SW segera. autoUpdate = SW baru aktif dan halaman dimuat ulang otomatis, tanpa UI/banner.
+// Cek update tiap 1 jam selama aplikasi terbuka (data aman: semua tersimpan di IndexedDB saat diketik).
+if ('serviceWorker' in navigator) {
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_url, reg) {
+      if (reg) setInterval(() => void reg.update().catch(() => {}), 60 * 60 * 1000);
+    },
+    onRegisterError(e) {
+      console.error('MindMe service worker registration failed', e);
+    },
+  });
+}
