@@ -215,3 +215,13 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 - `RANGES: [AnalyzeRange, string][]`, `chipOffsets(r): number[]`, `pointLabel(i, p, r): string` (nama bulan penuh untuk year, `fmtMD` untuk week/month).
 - `CompletionChart({pts, p, r, sel, anim, onPick})` (memo) — SVG persis `chartSVG` dari `chartGeometry`: `linearGradient#lg`, grid + label Y, garis vertikal (week), label X, `path.line(.draw)` pathLength 1, titik (`circle` + `circle.hit[data-i]` r=14).
 - Tes: `src/features/analyze/__tests__/analyze.test.tsx` (3 tes).
+
+## Stage 9B — Recap dan Mood recap
+
+### src/features/recap
+- `RecapPage()` — `/more/recap`: `TopBar` sub + `#b-yp` / `#b-yn` (nonaktif + opacity .35 di tahun berjalan; `setYear`). Isi = `RecapBody` yang dipasang ulang (key) setiap render() mockup: ganti tahun, habits/mood berubah, ganti hari, `visibilitychange` tanpa sheet (readout dikosongkan, bar mood tumbuh lagi).
+  - `.dl` (Jan 01 + `span#rr` muted), `.recapgrid#rg` (`i.c(.fut)[data-d]`, `background: recapColor`), `.dl` (Dec 31), `.legend` Less + 5 `LV` + More, `.tiles` (Year average `Ring` + "of habits done per day"; Total check-ins + "across N habits"; Perfect days + "every habit done"; Best streak + "days in a row"), `MoodRecap`, `button.cta#b-share` "Share summary" → `copy(recapSummaryText(...), 'Summary copied')`.
+- `recapReadout(habits, key, today): string` — "Dec 9 · n of N habits"; hari depan = ''.
+- `MoodRecap({mood, year, today})` — `h2 Mood`, `.dl` + `span#mr`, `.recapgrid#mg` (`i.c(.fut)[data-md]`, `background: MC` bila ada entri), legend Awful + 5 `MC` + Great, tile Average mood (`.big` berwarna `avgColor`, `avg.toFixed(1)` / "–", "Mostly <b>Mood</b>" / "No entries yet") + Days logged ("mood entries in {y}"), `h2 By mood` 5 `.row` (ikon m1–m5 19/2, `.bar.g`, `.pc` = jumlah hari).
+- `moodReadout(mood, key): {date, name|null, tags}` — isi #mr: "{tanggal} · <b>{Mood}</b> · tag, tag" atau "{tanggal} · No entry".
+- Tes: `src/features/recap/__tests__/recap.test.tsx` (2 tes).
