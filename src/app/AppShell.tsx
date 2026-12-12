@@ -1,6 +1,8 @@
 // Kerangka mockup: .app > main.scroller#main > #stage, .dockfade, nav.tabbar > .tabs#tabs; .toast#toast di luar .app.
 // Mengatur body.nodock, body.prof dan --pc (paintProfile mockup), sinkron haptics, scroll ke atas saat pindah halaman.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+// Pindah antar 4 tab utama (gestur ATAU tab bar) memakai animasi panel yang sama: halaman lama tetap terlihat,
+// halaman tujuan sudah di-preload dan ikut bergeser — tanpa kedip hitam.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, type Location } from 'react-router-dom';
 import { AppRoutes } from './router';
 import { isSub, pathOf, routeInfo, scrollMainTop, TABS, useNav } from './routes';
@@ -9,13 +11,13 @@ import { Toast } from '../components/Toast';
 import { Menu } from '../components/Menu';
 import { useAppData } from '../hooks/useAppData';
 import { useToday } from '../hooks/useToday';
-import { useUi } from '../store/uiStore';
+import { useUi, type TabName } from '../store/uiStore';
 import { setHapticsEnabled } from '../platform/haptics';
 import { streak } from '../domain/metrics';
 import { HeaderBar } from '../components/HeaderBar';
 import { SlotContext } from '../store/headerStore';
-import { canAnimate, mainIndex, slideDir, SLIDE_MS } from './motion';
-import { resetStage, useSwipeTabs } from './useSwipeTabs';
+import { canAnimate, mainIndex, SLIDE_MS } from './motion';
+import { PAGE_GAP, resetStage, useSwipeTabs } from './useSwipeTabs';
 
 /** Slot halaman di #stage. Saat geser antar 4 tab utama, halaman lama tetap dirender sebagai slot keluar. */
 interface Slot {
@@ -32,15 +34,12 @@ const newKey = () => 's' + ++slotSeq;
 const peekTop = (m: HTMLElement | null, st: HTMLElement | null): number =>
   m && st ? Math.max(0, m.getBoundingClientRect().top - st.getBoundingClientRect().top) : 0;
 
-/** Halaman tetangga saat geser (lokasi sintetis untuk <Routes location>). Setelah pindah lewat geser,
- *  slot tetangga ini dipromosikan jadi slot aktif (key sama) sehingga halamannya tidak dipasang ulang (tanpa kedip).
- *  Key stabil per indeks tab agar preload tidak me-remount saat di-refresh. */
+/** Halaman tetangga (lokasi sintetis). Key stabil per indeks tab agar preload tidak me-remount. */
 interface PeekSlot {
   key: string;
   side: 'l' | 'r';
   loc: Location;
   top: number;
-  /** indeks tab utama 0..3 */
   tab: number;
 }
 const peekKey = (i: number) => 'peek-' + i;
@@ -55,86 +54,95 @@ const peekSlot = (i: number, side: 'l' | 'r', top: number): PeekSlot | null =>
         loc: { pathname: pathOf(TABS[i][0]), search: '', hash: '', state: null, key: 'peek' },
       };
 
+const SNAP_MS = 420;
+
+function panelEls(stage: HTMLElement) {
+  let active: HTMLElement | null = null;
+  let left: HTMLElement | null = null;
+  let right: HTMLElement | null = null;
+  stage.querySelectorAll<HTMLElement>(':scope > .pslot').forEach((el) => {
+    if (el.classList.contains('out')) return;
+    if (el.classList.contains('peek')) {
+      if (el.classList.contains('l')) left = el;
+      else if (el.classList.contains('r')) right = el;
+      return;
+    }
+    if (!active) active = el;
+  });
+  return { active, left, right };
+}
+
+function setTx(el: HTMLElement | null, x: number | null, transition = '') {
+  if (!el) return;
+  el.style.transition = transition;
+  if (x === null) {
+    el.style.transform = '';
+    el.style.willChange = '';
+  } else {
+    el.style.willChange = 'transform';
+    el.style.transform = 'translate3d(' + x + 'px,0,0)';
+  }
+}
+
 export function AppShell() {
   const location = useLocation();
   const { pathname } = location;
 
-  // Transisi geser (tambahan di luar mockup): hanya antar akar 4 tab utama, kurva var(--ease).
   const nav = useNav();
   const mainRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const swiped = useRef(false);
+  /** true selama animasi tab-bar (blok gestur & klik ganda) */
+  const tabAnim = useRef(false);
   const [peeks, setPeeks] = useState<PeekSlot[]>([]);
-  /** Slot yang dipakai HeaderBar: aktif, atau tetangga saat geser lewat 50%. */
   const [headerSlot, setHeaderSlot] = useState('');
   const nearRef = useRef(-1);
 
   const [slots, setSlots] = useState<Slot[]>(() => [{ key: newKey(), loc: location, cls: '', top: 0 }]);
   const cur = slots[0];
+
+  // Pindah lewat gestur ATAU tab-bar (keduanya set swiped): promote peek → aktif, tanpa remount.
   if (cur.loc !== location && swiped.current) {
-    // pindah lewat geser: halaman tetangga yang sudah tampil menjadi halaman aktif (key sama = tanpa kedip)
     const p = peeks.find((x) => x.loc.pathname === pathname);
     setSlots([p ? { key: p.key, loc: location, cls: '', top: 0 } : { ...cur, loc: location, cls: '' }]);
     setPeeks([]);
     nearRef.current = -1;
   } else if (cur.loc !== location) {
-    const dir = cur.loc.pathname !== pathname && canAnimate() ? slideDir(cur.loc.pathname, pathname) : 0;
-    if (dir) {
-      const m = document.getElementById('main');
-      const top = m ? m.scrollTop : 0;
-      setSlots([
-        { key: newKey(), loc: location, cls: dir > 0 ? ' enter-r' : ' enter-l', top: 0 },
-        { ...cur, cls: ' out' + (dir > 0 ? ' exit-l' : ' exit-r'), top },
-      ]);
-    } else setSlots([{ ...cur, loc: location, cls: '' }, ...slots.slice(1)]);
+    // Navigasi non-tab-utama (sub halaman, dll.): ganti slot tanpa animasi geser panel.
+    // (Animasi enter/exit CSS sengaja tidak dipakai antar tab utama — itu sumber kedip hitam.)
+    setSlots([{ key: newKey(), loc: location, cls: '', top: 0 }]);
     setPeeks([]);
     nearRef.current = -1;
   }
-  const outKey = slots.length > 1 ? slots[slots.length - 1].key : '';
-  useEffect(() => {
-    if (!outKey) return;
-    const t = setTimeout(() => setSlots((x) => x.filter((s) => s.key !== outKey)), SLIDE_MS + 30);
-    return () => clearTimeout(t);
-  }, [outKey]);
-  // Slot keluar tidak bisa difokus/diklik.
-  const outRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    outRef.current?.setAttribute('inert', '');
-  }, [outKey]);
 
   const info = routeInfo(pathname);
   const data = useAppData();
   const today = useToday();
   const tabIdx = mainIndex(info);
 
-  // Sinkron folder Notes dari route (ui.folder): editor tidak mengubahnya agar kembali ke folder yang sama.
   useLayoutEffect(() => {
     if (info.tab === 'notes') useUi.getState().set({ folder: info.folderId ?? null });
   }, [info.tab, info.folderId]);
 
-  // Preload tetangga kiri/kanan selama di akar tab utama (siap sebelum jari bergerak).
-  // Dilepas di sub halaman, saat sheet/menu, atau saat transisi slot.
+  // Preload tetangga kiri/kanan di akar tab utama.
   useLayoutEffect(() => {
     const ui = useUi.getState();
-    if (tabIdx < 0 || ui.sheet || ui.menu || slots.length > 1 || swiped.current) return;
+    if (tabIdx < 0 || ui.sheet || ui.menu || tabAnim.current || swiped.current) return;
     const top = peekTop(mainRef.current, stageRef.current);
     const next = [peekSlot(tabIdx - 1, 'l', top), peekSlot(tabIdx + 1, 'r', top)].filter((x): x is PeekSlot => !!x);
     setPeeks((prev) => {
-      // Pertahankan key yang sama bila indeks tab sama → tidak me-remount
       if (prev.length === next.length && prev.every((p, i) => p.tab === next[i].tab && p.key === next[i].key)) {
         if (prev.every((p, i) => p.top === next[i].top)) return prev;
         return next.map((n, i) => ({ ...n, key: prev[i].key }));
       }
       return next;
     });
-  }, [tabIdx, pathname, slots.length]);
+  }, [tabIdx, pathname]);
 
-  // Header default ke slot aktif; selama geser diganti lewat onNear.
   useLayoutEffect(() => {
     setHeaderSlot(cur.key);
   }, [cur.key]);
 
-  // Geser jari antar 4 tab utama (lihat useSwipeTabs).
   const slotsRef = useRef(slots);
   slotsRef.current = slots;
   const peeksRef = useRef(peeks);
@@ -147,7 +155,7 @@ export function AppShell() {
     stage: stageRef,
     canStart: () => {
       const ui = useUi.getState();
-      if (ui.sheet || ui.menu || slotsRef.current.length > 1) return -1;
+      if (ui.sheet || ui.menu || tabAnim.current || slotsRef.current.length > 1) return -1;
       return mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
     },
     peek: (l, r) => {
@@ -181,7 +189,80 @@ export function AppShell() {
     },
   });
 
-  // Pindah halaman: scroll #main ke atas tanpa animasi; menu ditutup. Setelah geser: #stage kembali ke posisi 0.
+  /** Klik tab bar: animasi panel sama seperti gestur, lalu promote. */
+  const onTab = useCallback(
+    (tab: TabName) => {
+      const from = mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
+      const to = TABS.findIndex((t) => t[0] === tab);
+      if (to < 0 || to === from) return;
+      // Bukan antar akar tab / reduced motion / sedang animasi → navigasi biasa
+      if (from < 0 || !canAnimate() || tabAnim.current) {
+        nav.go(tab);
+        return;
+      }
+
+      const st = stageRef.current;
+      if (!st) {
+        nav.go(tab);
+        return;
+      }
+
+      const dir = to > from ? 1 : -1; // 1 = konten bergeser ke kiri (halaman baru dari kanan)
+      const side: 'l' | 'r' = dir > 0 ? 'r' : 'l';
+      const top = peekTop(mainRef.current, st);
+      const incoming = peekSlot(to, side, top);
+      if (!incoming) {
+        nav.go(tab);
+        return;
+      }
+
+      tabAnim.current = true;
+      // Pasang halaman tujuan di sisi masuk (boleh non-adjacent: cukup satu layar).
+      setPeeks([incoming]);
+      // Header mengikuti tujuan di tengah animasi
+      const targetKey = incoming.key;
+
+      // Tunggu DOM peek terpasang, lalu geser panel.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const w = st.offsetWidth + PAGE_GAP;
+          const p = panelEls(st);
+          const inc = dir > 0 ? p.right : p.left;
+          st.classList.add('swiping');
+
+          // Posisi awal: aktif 0, masuk di ±w
+          setTx(p.active, 0);
+          setTx(inc, dir * w);
+
+          // Indikator tab + sel
+          const ind = document.querySelector<HTMLElement>('#tabs .ind');
+          if (ind) {
+            ind.style.transition = 'transform ' + SNAP_MS + 'ms var(--ease)';
+            ind.style.transform = 'translateX(' + to * 100 + '%)';
+          }
+          document.querySelectorAll('#tabs .tab').forEach((b, j) => b.classList.toggle('sel', j === to));
+
+          // Paksa reflow sebelum animasi
+          void st.offsetWidth;
+          const ease = 'transform ' + SNAP_MS + 'ms var(--ease)';
+          setTx(p.active, -dir * w, ease);
+          setTx(inc, 0, ease);
+
+          window.setTimeout(() => setHeaderSlot(targetKey), Math.round(SNAP_MS * 0.45));
+
+          window.setTimeout(() => {
+            if (ind) ind.style.transition = '';
+            swiped.current = true;
+            tabAnim.current = false;
+            nearRef.current = -1;
+            nav.go(tab);
+          }, SNAP_MS + 20);
+        });
+      });
+    },
+    [nav],
+  );
+
   useLayoutEffect(() => {
     if (swiped.current) {
       swiped.current = false;
@@ -191,7 +272,6 @@ export function AppShell() {
     useUi.getState().closeMenu();
   }, [pathname]);
 
-  // ui.intro hanya untuk render halaman pertama.
   useEffect(() => {
     useUi.getState().set({ intro: false });
   }, []);
@@ -200,7 +280,6 @@ export function AppShell() {
     if (data) setHapticsEnabled(data.set.haptics);
   }, [data?.set.haptics]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // paintProfile(): nodock di sub halaman dan folder Notes; prof + --pc (warna habit streak tertinggi) di Profile.
   const nodock = isSub(info.tab) || (info.tab === 'notes' && !!info.folderId);
   const prof = info.tab === 'profile';
   const pc = useMemo(() => {
@@ -224,9 +303,8 @@ export function AppShell() {
         <main className="scroller" id="main" ref={mainRef}>
           <HeaderBar slot={hdr} />
           <div id="stage" ref={stageRef}>
-            {/* satu daftar ber-key: slot aktif, slot keluar, lalu halaman tetangga (agar tetangga bisa dipromosikan tanpa dipasang ulang) */}
             {[
-              ...slots.map((s, i) => ({ key: s.key, loc: s.loc, cls: 'pslot' + s.cls, out: i > 0, top: i > 0 ? -s.top : 0 })),
+              ...slots.map((s) => ({ key: s.key, loc: s.loc, cls: 'pslot' + s.cls, out: false, top: 0 })),
               ...peeks.map((p) => ({
                 key: p.key,
                 loc: p.loc,
@@ -239,8 +317,7 @@ export function AppShell() {
               <div
                 key={s.key}
                 className={s.cls}
-                ref={s.out ? outRef : undefined}
-                aria-hidden={s.out || 'peek' in s ? true : undefined}
+                aria-hidden={'peek' in s ? true : undefined}
                 style={s.top ? { top: s.top } : undefined}
               >
                 <SlotContext.Provider value={s.key}>
@@ -252,7 +329,7 @@ export function AppShell() {
         </main>
         <div className="dockfade"></div>
         <nav className="tabbar" aria-label="Main">
-          <TabBar />
+          <TabBar onTab={onTab} />
         </nav>
       </div>
       <Toast />
@@ -260,3 +337,6 @@ export function AppShell() {
     </>
   );
 }
+
+// SLIDE_MS masih dipakai di tempat lain; diamkan import bila tree-shake mengeluh di typecheck ketat.
+void SLIDE_MS;
