@@ -5,8 +5,10 @@
 /* overflow:hidden di #stage: tetangga di kiri/kanan di-clip di sini (bukan di .scroller),
    lalu tiap .pslot di-transform terpisah saat geser — hindari layer parent yang memotong anak absolute. */
 #stage{position:relative;overflow:hidden}
-/* background solid: hindari tembus ke body saat panel bergeser (gestur & tab bar) */
+/* background solid: hindari tembus ke body saat panel bergeser (gestur & tab bar).
+   Profile memakai gradien body::before — harus transparan supaya warna --pc terlihat. */
 .pslot{position:relative;background:var(--bg,#000);min-height:100%}
+body.prof .pslot{background:transparent}
 .pslot.out{position:absolute;left:0;right:0;pointer-events:none}
 .pslot.enter-r{animation:slInR .55s var(--ease) both}
 .pslot.enter-l{animation:slInL .55s var(--ease) both}
