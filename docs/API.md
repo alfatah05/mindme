@@ -127,3 +127,16 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 
 ### index.html
 - `#root` diberi `style="display:contents"` agar `.app{height:100%}` dihitung dari body seperti di mockup (tanpa mengubah mockup.css).
+
+## Stage 5A — Habits: grid, week strip, kartu, check-in
+
+### src/features/habits
+- `HabitsPage()` — `div.page(.intro) > TopBar (#b-more sort, #b-add → openAdd) + section` berisi `WeekStrip` + `.grid` atau `.empty` ("No habits yet.<br>Tap Add to create your first one."). Ketuk kartu → `openSheet({type:'detail', id})` (isi sheet Stage 5B). Menu sort: Default order / Longest streak / Not done first (centang, tidak disimpan).
+- `nextView(prev, habits, sort, back, todayKey, vis): ViewState` — model render mockup. "Render penuh" (`seq++`: ganti sort/hari/tanggal, habit bertambah/berkurang, visibilitychange tanpa sheet, habit berubah saat sort ≠ default) memasang ulang strip + semua kartu dan menghapus class `intro`. Habit berubah saat sort default → hanya kartu itu dipasang ulang (`key id:ver`, `--i:0`), strip tetap (cincin bertransisi). Stage 5B (tambah/edit/hapus/check-in dari sheet) otomatis ikut model ini karena berbasis data.
+- `WeekStrip({habits, today, back, onPick(i)})` — `.week` 7 `button.dy[data-day=i]` (i=6..0), `.sel`, `.lock` (i>1), cincin `.pr` (`stroke-dashoffset:100-r*100; opacity`), aria-label `"{fmtLong}, {n}% done"`.
+- `HabitCard({habit, i, today, day, onOpen, onCheck})` (memo) — `.card[--c,--i][data-open]` role button, Enter/Space membuka detail; `.hd`, `.heat` 70 sel, `CheckInButton`. `ui.pop` dibaca saat render tanpa berlangganan.
+- `cardCells(h, today, day, pop): HeatCell[]` — sel heatmap 10 minggu (start = today − ((getDay()+6)%7) − 63; `c fut` / `on` / `part` / `today` / `pop`).
+- `CheckInButton({habitId, count, target, streak, fresh, onCheck})` — `button.chk(.done)(.fresh)[data-chk]`: "Check In", "Check In <small>n/t</small>", atau `.dn` (`.okc` centang, `<small>×n</small>` bila target>1, `.stk` Flame + angka). Klik tidak membuka detail.
+- `useHabitActions(today) → { checkIn(h, fromSheet=false): Promise<void> }` — hari = `selDay` (atau hari ini bila fromSheet); set `ui.pop` + `buzz()` sebelum menulis, `habitRepo.checkIn`, toast dari count baru, `ui.pop=null` 500 ms kemudian tanpa render ulang.
+- `selDay(today, back): Date`, `checkInToast(h, dayKey, n, today): string | null` ("Undone: {name}", "{name} done", "+ · N day streak" bila streak>1).
+- Tes: `src/features/habits/__tests__/habits.test.tsx` (8 tes).
