@@ -13,6 +13,12 @@
     "extract": "node scripts/extract-mockup.mjs"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "dexie": "^4.0.10",
     "dexie-react-hooks": "^1.1.7",
     "react": "^18.3.1",
@@ -21,6 +27,9 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/ios": "^9.2.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
