@@ -8,7 +8,7 @@
 //   supaya cincin bertransisi (updWeek). Kartu lain tidak dirender ulang.
 // - Simpan edit habit => render penuh (save();render() mockup), lewat forceFull.
 // - Sheet detail dipasang ulang setiap habit berubah (sh.innerHTML=detailHTML(h)), scrollTop dipertahankan.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Habit, HabitSortMode } from '../../domain/types';
 import { tk } from '../../domain/dates';
 import { sortHabits } from '../../domain/habitSort';
@@ -17,8 +17,9 @@ import { Sheet } from '../../components/Sheet';
 import * as habitRepo from '../../repo/habitRepo';
 import { useAppData } from '../../hooks/useAppData';
 import { useToday } from '../../hooks/useToday';
-import { useIntroOnce, useUi, type HabitDraft } from '../../store/uiStore';
+import { useUi, type HabitDraft } from '../../store/uiStore';
 import { toast } from '../../store/toastStore';
+import { usePageIntro } from '../../app/pageIntro';
 import { WeekStrip } from './WeekStrip';
 import { HabitCard } from './HabitCard';
 import { selDay, useHabitActions } from './useHabitActions';
@@ -75,7 +76,7 @@ export function nextView(prev: ViewState, habits: Habit[], sort: HabitSortMode, 
 const initialView = (): ViewState => ({ seq: 0, sort: null, back: false, today: '', vis: 0, ids: '', refs: new Map(), ver: new Map() });
 
 export function HabitsPage() {
-  const intro = useIntroOnce();
+  const intro = usePageIntro('main');
   const data = useAppData();
   const today = useToday();
   const sort = useUi((s) => s.sort);
@@ -214,7 +215,7 @@ export function HabitsPage() {
     }
   }
 
-  // class intro hanya pada render pertama; render penuh berikutnya membuat halaman tanpa intro (pageEl mockup).
+  // class intro hanya pada render pertama / kembali dari sub; render penuh berikutnya tanpa intro.
   const showIntro = intro && v.seq === 0;
 
   return (

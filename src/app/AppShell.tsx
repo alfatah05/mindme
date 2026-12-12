@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLocation, type Location } from 'react-router-dom';
 import { AppRoutes } from './router';
 import { isSub, pathOf, routeInfo, scrollMainTop, TABS, useNav } from './routes';
-import { TabBar } from '../components/TabBar';
+import { TabBar, indTransform } from '../components/TabBar';
 import { Toast } from '../components/Toast';
 import { Menu } from '../components/Menu';
 import { useAppData } from '../hooks/useAppData';
@@ -17,6 +17,7 @@ import { HeaderBar } from '../components/HeaderBar';
 import { SlotContext } from '../store/headerStore';
 import { canAnimate, mainIndex } from './motion';
 import { PAGE_GAP, resetStage } from './useSwipeTabs';
+import { markLeftMain } from './pageIntro';
 
 /** Slot halaman di #stage. */
 interface Slot {
@@ -76,6 +77,9 @@ export function AppShell() {
   const tabTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabHdrTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabGen = useRef(0);
+  /** Indeks tab yang ditampilkan di navbar selama animasi (segera, tanpa nunggu route). */
+  const [displayTab, setDisplayTab] = useState(() => Math.max(0, mainIndex(routeInfo(pathname))));
+  const wasMain = useRef(mainIndex(routeInfo(pathname)) >= 0);
 
   const info = routeInfo(pathname);
   const tabIdx = mainIndex(info);
@@ -128,6 +132,17 @@ export function AppShell() {
     });
   }, [tabIdx, pathname]);
 
+  // Sinkron displayTab ke route + tandai meninggalkan main (untuk intro saat kembali).
+  useLayoutEffect(() => {
+    if (onMain) {
+      if (!tabAnim.current) setDisplayTab(tabIdx);
+      wasMain.current = true;
+    } else {
+      if (wasMain.current) markLeftMain();
+      wasMain.current = false;
+    }
+  }, [onMain, tabIdx, pathname]);
+
   /** Klik tab bar: animasi panel (tanpa gesture). */
   const onTab = useCallback(
     (tab: TabName) => {
@@ -151,6 +166,9 @@ export function AppShell() {
 
       const from = mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
       if (to === from) return;
+
+      // Segera update navbar supaya tidak lag / salah icon saat spam-klik.
+      setDisplayTab(to);
 
       if (from < 0 || !canAnimate()) {
         nav.go(tab);
@@ -182,9 +200,8 @@ export function AppShell() {
           const ind = document.querySelector<HTMLElement>('#tabs .ind');
           if (ind) {
             ind.style.transition = 'transform ' + SNAP_MS + 'ms var(--ease)';
-            ind.style.transform = 'translateX(' + to * 100 + '%)';
+            ind.style.transform = indTransform(to);
           }
-          document.querySelectorAll('#tabs .tab').forEach((b, j) => b.classList.toggle('sel', j === to));
 
           void st.offsetWidth;
           const ease = 'transform ' + SNAP_MS + 'ms var(--ease)';
@@ -279,7 +296,7 @@ export function AppShell() {
         </main>
         <div className="dockfade"></div>
         <nav className="tabbar" aria-label="Main">
-          <TabBar onTab={onTab} />
+          <TabBar onTab={onTab} activeIndex={displayTab} />
         </nav>
       </div>
       <Toast />
