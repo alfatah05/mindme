@@ -6,8 +6,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { TABS } from './routes';
 
-/** Jarak antar halaman saat geser, sama dengan animasi tab (styles/motion.css). */
-export const PAGE_GAP = 32;
+/** Jarak antar halaman saat geser — kecil supaya tidak kelihatan celah hitam. */
+export const PAGE_GAP = 24;
 const LOCK = 8;
 const SNAP_MS = 420;
 /** Elemen dengan gestur/scroll horizontal sendiri: geser halaman tidak dimulai dari sini. */

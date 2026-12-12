@@ -2,19 +2,28 @@
    Kurva sama dengan tab bar/sheet: var(--ease). Reduced motion dimatikan global oleh mockup.css. */
 
 /* ---------- geser halaman ---------- */
-#stage{position:relative;overflow:hidden}
-.pslot{position:relative;min-height:100%}
-/* Jangan warnai hitam saat swipe — itu yang bikin flash hitam di bawah/antar halaman. */
+#stage{
+  position:relative;
+  overflow:hidden;
+  /* Jaga tinggi stage supaya tidak ambruk saat panel absolute digeser → lubang hitam di bawah. */
+  min-height:calc(100dvh - 160px);
+}
+.pslot{
+  position:relative;
+  min-height:inherit;
+  /* Isi area kosong panel dengan bg app, bukan transparan ke body. */
+  background:var(--bg,#000);
+}
 body.prof .pslot{background:transparent}
 .pslot.out{position:absolute;left:0;right:0;pointer-events:none}
 .pslot.enter-r{animation:slInR .55s var(--ease) both}
 .pslot.enter-l{animation:slInL .55s var(--ease) both}
 .pslot.exit-l{animation:slOutL .55s var(--ease) both}
 .pslot.exit-r{animation:slOutR .55s var(--ease) both}
-@keyframes slInR{from{transform:translateX(calc(100% + 32px))}to{transform:none}}
-@keyframes slInL{from{transform:translateX(calc(-100% - 32px))}to{transform:none}}
-@keyframes slOutL{from{transform:none}to{transform:translateX(calc(-100% - 32px))}}
-@keyframes slOutR{from{transform:none}to{transform:translateX(calc(100% + 32px))}}
+@keyframes slInR{from{transform:translateX(calc(100% + 24px))}to{transform:none}}
+@keyframes slInL{from{transform:translateX(calc(-100% - 24px))}to{transform:none}}
+@keyframes slOutL{from{transform:none}to{transform:translateX(calc(-100% - 24px))}}
+@keyframes slOutR{from{transform:none}to{transform:translateX(calc(100% + 24px))}}
 
 input.field:focus-visible{
   outline-offset:-2px;
@@ -40,9 +49,16 @@ input.field:focus-visible{
 .top .avatar.hd-off{width:0;min-width:0;margin-left:-8px;opacity:0;transform:scale(.5);pointer-events:none;overflow:hidden;border-width:0}
 
 /* ---------- panel tetangga (klik tab / cache) ---------- */
-.pslot.peek{position:absolute;left:0;right:0;top:0;pointer-events:none;will-change:transform}
-.pslot.peek.l{transform:translateX(calc(-100% - 32px))}
-.pslot.peek.r{transform:translateX(calc(100% + 32px))}
+/* inset:0 → panel peek mengisi penuh stage, tidak menyisakan lubang hitam di bawah. */
+.pslot.peek{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  will-change:transform;
+  min-height:0;
+}
+.pslot.peek.l{transform:translateX(calc(-100% - 24px))}
+.pslot.peek.r{transform:translateX(calc(100% + 24px))}
 #stage.swiping .pslot.peek.l,#stage.swiping .pslot.peek.r{transform:none}
 
 .overlay.hold .scrim{opacity:1}
