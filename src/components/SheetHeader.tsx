@@ -16,7 +16,7 @@ export function SheetHeader({ title, left, titleStyle }: SheetHeaderProps) {
     <div className="shead">
       {left ?? <span></span>}
       <h3 style={titleStyle}>{title}</h3>
-      <button className="gbtn round" data-close aria-label="Close" onClick={closeSheet}>
+      <button className="gbtn round" data-close="" aria-label="Close" onClick={closeSheet}>
         <Icon name="close" size={20} strokeWidth={2.2} />
       </button>
     </div>

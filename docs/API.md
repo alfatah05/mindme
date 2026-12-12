@@ -140,3 +140,19 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 - `useHabitActions(today) → { checkIn(h, fromSheet=false): Promise<void> }` — hari = `selDay` (atau hari ini bila fromSheet); set `ui.pop` + `buzz()` sebelum menulis, `habitRepo.checkIn`, toast dari count baru, `ui.pop=null` 500 ms kemudian tanpa render ulang.
 - `selDay(today, back): Date`, `checkInToast(h, dayKey, n, today): string | null` ("Undone: {name}", "{name} done", "+ · N day streak" bila streak>1).
 - Tes: `src/features/habits/__tests__/habits.test.tsx` (8 tes).
+
+## Stage 5B — Habits: detail sheet dan form
+
+### src/features/habits
+- `HabitDetailSheet({habit, today, onCheck, onEdit, onDelete})` — isi sheet detailHTML: `SheetHeader` (kiri `button.gbtn.round[data-edit]` ikon edit 19/2.1; judul ikon 18/2.1 + `span` putih, `h3` berwarna habit), `div[--c] > .dwrap (.dlab M/W/F + .dheat 119 sel)`, `.tiles` 4 tile (min-height 132px; Streak + Longest, Total check-ins + Target, Last 30 days, Month goal + `.bar` + "x of N days"), `.stick > .cta[data-chk]` ("Check in" / "Undo today" abu #2a2a2d, selalu hari ini), `ConfirmButton.cta.danger[data-del]` (confirmKey `del`, "Tap again to delete").
+- `detailCells(h, today): HeatCell[]` — 17 kolom × 7 baris (Senin di atas), `fut` / `on` / `part` / `today`.
+- `HabitFormSheet({draft, onChange, onSubmit})` — isi addHTML: judul "New habit"/"Edit habit", `input.field#f-name` (maks 28), `.icons[--c]` 12 `button.ibtn[data-ic]`, `ColorDots`, `Stepper` "Daily target" 1–6, `button.cta#f-create` ("Create habit"/"Save changes", disabled bila nama kosong). Enter di nama = simpan.
+- `HabitsPage` kini memasang satu `<Sheet>` untuk `sheet.type` `detail` dan `add`:
+  - ketuk kartu → detail; edit → `swapSheet({type:'add'}, draft habit)` + scrollTop 0; Delete kedua → tutup sheet, `habitRepo.remove`, toast "Habit deleted".
+  - Create → tutup sheet, sort default, `habitRepo.create` (paling bawah), toast "Added {nama}", 150 ms kemudian `#main.scrollTo({top:99999, behavior:'smooth'})`.
+  - Save edit → `habitRepo.update`, render penuh grid (`forceFull`), kembali ke detail scrollTop 0, toast "Habit saved".
+  - Isi detail dipasang ulang setiap objek habit berubah (renderSheet mockup; tanpa transisi `.bar`), scrollTop sheet dipertahankan. Habit hilang → sheet ditutup.
+  - `nextView(..., forceFull = false)` — parameter baru: perubahan habit dipaksa jadi render penuh.
+
+### src/components
+- `SheetHeader`: tombol X kini `data-close=""` (sama dengan atribut mockup).
