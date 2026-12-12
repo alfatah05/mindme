@@ -44,16 +44,15 @@ jobs:
       # Gradle gagal: Could not get unknown property 'cdvPluginPostBuildExtras').
       - name: Strip Cordova plugin module (Cap 9)
         run: |
-          # settings.gradle — pastikan tidak include cordova module
           cat > android/settings.gradle <<'EOF'
           include ':app'
 
           apply from: 'capacitor.settings.gradle'
           EOF
 
-          # app/build.gradle — hapus dependency + flatDir cordova
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path('android/app/build.gradle')
           t = p.read_text()
           t = t.replace("implementation project(':capacitor-cordova-android-plugins')\n", '')
@@ -62,14 +61,16 @@ jobs:
               "dirs 'libs'",
           )
           p.write_text(t)
-          PY
 
-          # capacitor.build.gradle (generated) — jangan apply cordova.variables
           cbg = Path('android/app/capacitor.build.gradle')
           if cbg.exists():
-            t = cbg.read_text()
-            t = t.replace('apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"\n', '')
-            cbg.write_text(t)
+              t = cbg.read_text()
+              t = t.replace(
+                  'apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"\n',
+                  '',
+              )
+              cbg.write_text(t)
+          PY
 
       - name: Setup Java
         uses: actions/setup-java@v4
