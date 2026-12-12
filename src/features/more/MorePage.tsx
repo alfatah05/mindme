@@ -6,7 +6,7 @@ import { TopBar } from '../../components/TopBar';
 import { Icon } from '../../components/Icon';
 import { Switch } from '../../components/Switch';
 import { ConfirmButton } from '../../components/ConfirmButton';
-import { useIntroOnce, type TabName } from '../../store/uiStore';
+import { type TabName } from '../../store/uiStore';
 import { toast } from '../../store/toastStore';
 import { useNav } from '../../app/routes';
 import { useAppData } from '../../hooks/useAppData';
@@ -14,6 +14,7 @@ import { copy } from '../../platform/clipboard';
 import * as settingsRepo from '../../repo/settingsRepo';
 import { deleteAllHabits, exportJSON, resetToSample } from '../../repo/dataRepo';
 import type { Settings } from '../../domain/types';
+import { usePageIntro } from '../../app/pageIntro';
 
 /** [data-s] mockup: balik nilai boolean setting k. */
 export async function toggleSetting(k: 'reminder' | 'haptics'): Promise<void> {
@@ -27,15 +28,15 @@ export async function copyData(): Promise<void> {
 }
 
 export function MorePage() {
-  const intro = useIntroOnce();
+  const intro = usePageIntro('sub');
   const nav = useNav();
   const data = useAppData();
   const st = data?.set;
   // render() mockup setelah reset/hapus: input jam dipasang ulang dengan nilai terbaru.
   const [seq, setSeq] = useState(0);
 
-  const row = (g: TabName, i: string, col: string, l: string) => (
-    <button className="set" data-go={g} onClick={() => nav.go(g)}>
+  const row = (g: TabName, i: string, col: string, l: string, idx: number) => (
+    <button className="set" data-go={g} style={{ ['--i' as string]: idx }} onClick={() => nav.go(g)}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span className="ico" style={{ ['--c' as string]: col }}>
           <Icon name={i} size={18} strokeWidth={2.1} />
@@ -53,14 +54,16 @@ export function MorePage() {
       <TopBar title="More" sub />
       <section>
         <div>
-          <div className="group">{row('editprofile', 'user', '#7BE05A', 'Edit profile')}</div>
-          <div className="group">
-            {row('analyze', 'chart', '#5FA8C8', 'Analyze')}
-            {row('recap', 'cal', '#B06CF0', 'Recap')}
+          <div className="group" style={{ ['--i' as string]: 0 }}>
+            {row('editprofile', 'user', '#7BE05A', 'Edit profile', 0)}
+          </div>
+          <div className="group" style={{ ['--i' as string]: 1 }}>
+            {row('analyze', 'chart', '#5FA8C8', 'Analyze', 0)}
+            {row('recap', 'cal', '#B06CF0', 'Recap', 1)}
           </div>
           {st && (
             <>
-              <div className="group">
+              <div className="group" style={{ ['--i' as string]: 2 }}>
                 <button className="set" data-s="reminder" onClick={() => void toggleSetting('reminder')}>
                   <span>
                     Daily check-in<small>One nudge to check in every day</small>
@@ -78,7 +81,7 @@ export function MorePage() {
                   />
                 </div>
               </div>
-              <div className="group">
+              <div className="group" style={{ ['--i' as string]: 3 }}>
                 <button className="set" data-s="haptics" onClick={() => void toggleSetting('haptics')}>
                   <span>
                     Haptic feedback<small>Short buzz on check-in, where supported</small>
@@ -88,7 +91,7 @@ export function MorePage() {
               </div>
             </>
           )}
-          <div className="group">
+          <div className="group" style={{ ['--i' as string]: 4 }}>
             <button className="set" data-a="export" onClick={() => void copyData()}>
               <span>Copy data as JSON</span>
               <Icon name="share" size={20} />
