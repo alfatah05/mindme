@@ -1,4 +1,4 @@
-// Settings singleton (Daily check-in, jam, haptic).
+// Settings singleton (Daily check-in, jam, haptic). Stage 12: reschedule bila reminder/time berubah.
 import { db } from '../db/db';
 import { DEFAULT_SETTINGS } from '../db/schema';
 import type { Settings } from '../domain/types';
@@ -9,9 +9,17 @@ export async function get(): Promise<Settings> {
 }
 
 export async function update(patch: Partial<Settings>): Promise<Settings> {
-  return db.transaction('rw', db.singletons, async () => {
-    const value = { ...(await get()), ...patch };
-    await db.singletons.put({ key: 'settings', value });
-    return value;
+  const value = await db.transaction('rw', db.singletons, async () => {
+    const next = { ...(await get()), ...patch };
+    await db.singletons.put({ key: 'settings', value: next });
+    return next;
   });
+  if ('reminder' in patch || 'time' in patch) {
+    void import('../platform/notifications')
+      .then((m) => m.rescheduleAll())
+      .catch(() => {
+        /* web */
+      });
+  }
+  return value;
 }
