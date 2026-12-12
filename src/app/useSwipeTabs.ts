@@ -1,8 +1,9 @@
 // Gestur geser antar 4 tab utama (tambahan di luar mockup).
-// - Tiap panel (.pslot aktif + .peek.l/.peek.r) di-transform per frame — bukan #stage —
-//   supaya overflow:hidden di #stage tidak memotong tetangga (penyebab layar hitam saat geser).
+// - Tiap panel (.pslot aktif + .peek) di-transform per frame — bukan #stage —
+//   supaya overflow:hidden di #stage tidak memotong tetangga.
 // - Indikator tab ikut bergeser proporsional; onNear untuk header saat lewat 50%.
 // - Lepas jari: snap dengan kurva var(--ease); ujung kiri/kanan efek karet.
+// - Snap bisa diputus: sentuhan baru saat settling langsung commit/cancel lalu gestur baru (spam-swipe).
 import { useEffect, useRef, type RefObject } from 'react';
 import { TABS } from './routes';
 
@@ -20,7 +21,7 @@ export interface SwipeTabsOptions {
   canStart: () => number;
   /** pasang halaman tetangga (indeks, atau -1 bila tidak ada) — dipanggil saat lock horizontal */
   peek: (left: number, right: number) => void;
-  /** pindah ke tab i (dipanggil setelah animasi snap selesai) */
+  /** pindah ke tab i (dipanggil setelah animasi snap selesai, atau saat diganggu sentuhan baru) */
   commit: (i: number) => void;
   /** geser dibatalkan */
   cancel: () => void;
@@ -76,6 +77,8 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
     let v = 0;
     let raf = 0;
     let settling = false;
+    let settleTo = -1;
+    let settleTimer = 0;
     const ind = () => document.querySelector<HTMLElement>('#tabs .ind');
     let near = -1;
     const mark = (k: number) => {
@@ -108,9 +111,37 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
       st.classList.remove('swiping');
     };
 
+    const finishSettle = (commit: boolean) => {
+      if (settleTimer) {
+        clearTimeout(settleTimer);
+        settleTimer = 0;
+      }
+      settling = false;
+      const st = opt.current.stage.current;
+      const i = ind();
+      if (i) i.style.transition = '';
+      if (commit && settleTo >= 0 && settleTo !== idx) {
+        const to = settleTo;
+        settleTo = -1;
+        opt.current.commit(to);
+        return;
+      }
+      settleTo = -1;
+      clearPanelTx(st);
+      opt.current.cancel();
+      opt.current.onNear?.(-1);
+    };
+
     const start = (e: TouchEvent) => {
+      // Spam-swipe: putus snap yang sedang jalan, commit jika sudah lewat tengah.
+      if (settling) {
+        const shouldCommit = settleTo >= 0 && settleTo !== idx;
+        finishSettle(shouldCommit);
+        // Setelah commit, DOM/route belum tentu siap di frame ini — gestur baru di touch berikutnya.
+        if (shouldCommit) return;
+      }
       on = false;
-      if (settling || e.touches.length !== 1) return;
+      if (e.touches.length !== 1) return;
       const t = e.target as Element | null;
       if (t && t.closest && t.closest(SKIP)) return;
       idx = opt.current.canStart();
@@ -181,6 +212,7 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
       const ms = Math.round(SNAP_MS * Math.max(0.55, Math.min(1, Math.abs(target - off) / w + 0.35)));
       const ease = ms + 'ms var(--ease)';
       settling = true;
+      settleTo = to;
       if (st) {
         const p = panels(st);
         setTx(p.active, target, 'transform ' + ease);
@@ -192,17 +224,8 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
         i.style.transform = 'translateX(' + to * 100 + '%)';
       }
       mark(to);
-      window.setTimeout(() => {
-        settling = false;
-        if (i) i.style.transition = '';
-        if (to !== idx) {
-          opt.current.commit(to);
-          return;
-        }
-        clearPanelTx(st);
-        opt.current.cancel();
-        opt.current.onNear?.(-1);
-      }, ms + 20);
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => finishSettle(true), ms + 20);
     };
 
     main.addEventListener('touchstart', start, { passive: true });
@@ -211,6 +234,7 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
     main.addEventListener('touchcancel', end);
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      if (settleTimer) clearTimeout(settleTimer);
       main.removeEventListener('touchstart', start);
       main.removeEventListener('touchmove', move);
       main.removeEventListener('touchend', end);
