@@ -225,3 +225,17 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 - `MoodRecap({mood, year, today})` — `h2 Mood`, `.dl` + `span#mr`, `.recapgrid#mg` (`i.c(.fut)[data-md]`, `background: MC` bila ada entri), legend Awful + 5 `MC` + Great, tile Average mood (`.big` berwarna `avgColor`, `avg.toFixed(1)` / "–", "Mostly <b>Mood</b>" / "No entries yet") + Days logged ("mood entries in {y}"), `h2 By mood` 5 `.row` (ikon m1–m5 19/2, `.bar.g`, `.pc` = jumlah hari).
 - `moodReadout(mood, key): {date, name|null, tags}` — isi #mr: "{tanggal} · <b>{Mood}</b> · tag, tag" atau "{tanggal} · No entry".
 - Tes: `src/features/recap/__tests__/recap.test.tsx` (2 tes).
+
+## Stage 10 — Profile, Edit profile, More
+
+### src/features/profile
+- `ProfilePage()` — `/profile`: `TopBar` sub tanpa avatar + `#b-editprof` → `editProfileFromProfile` (kembali → Profile). `.prf`: `Avatar as=span big`, `h2` nama / "My habits", `small` "Since {fmtSince}", `.fxs` (Flame + streak tertinggi + "day streak<small>nama</small>") bila ada habit, `.fxg` 4 stat (Check-ins `toLocaleString`, Perfect days, Last 30 days %, Best streak), `.fxm` 154 sel (`color-mix(in srgb,var(--accent) N%,#1c2a19)`), `.fxl` 3 `.fxr` teratas. body.prof/--pc tetap di AppShell.
+- `profileStats(habits, today): ProfileStats` — `{first, tot, perfect, last30, best, rows[{h,s}] (streak menurun), cells[{fut, mix}]}` persis viewProfile().
+- `EditProfilePage()` — `/more/edit-profile`: `Avatar big[data-pick]` + `input#p-file[hidden]`, `.gbtn[data-pick]` "Change photo", `.gbtn#p-rm` "Remove" bila ada foto, `.lbl Name`, `input.field#p-name` (maks 28, placeholder "Your name", disimpan tiap input tanpa render ulang halaman). Foto baru → toast "Photo updated".
+- `cropPhoto(file, z=192, q=0.82): Promise<string>` — crop persegi tengah → data URL JPEG.
+- Tes: `src/features/profile/__tests__/profile.test.tsx` (3 tes; termasuk More).
+
+### src/features/more
+- `MorePage()` — `/more`: grup Edit profile; Analyze + Recap (`button.set[data-go]`), grup Daily check-in (`button.set[data-s=reminder]` + `Switch`, `.set` label + `input#rtime[type=time]`), Haptic feedback (`[data-s=haptics]`), grup `[data-a=export]` "Copy data as JSON" (ikon share 20), `ConfirmButton [data-a=reset]` ('reset', "Tap again to reset" merah tebal), `ConfirmButton [data-a=wipe]` ('wipe', merah, "Tap again to delete everything"), `p.foot` "MindMe prototype · data stays in this browser".
+- `toggleSetting(k: 'reminder'|'haptics'): Promise<void>`, `copyData(): Promise<void>` (toast "Data copied").
+- Reset → `resetToSample()` (semua data contoh, profil kosong), toast "Sample data restored". Delete → `deleteAllHabits()` (hanya habit + log), toast "All habits deleted".
