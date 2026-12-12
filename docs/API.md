@@ -177,3 +177,18 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 - `grow(el)` — auto-grow textarea, scroll `#main` dipertahankan. `autosave(draft)` — `ts = now`, `noteRepo.save`.
 - Note baru dari daftar memakai `nav.openNote(noteRepo.newNoteId())` sehingga URL editor sudah berisi id.
 - Tes: `src/features/notes/__tests__/notes.test.tsx` (5 tes).
+
+## Stage 7 — Mood
+
+### src/features/mood
+- `MoodFace` (forwardRef `{paint(x)}`, prop `pop`) — `svg.mface(.pop)` viewBox 0 0 100 100: `circle.mr1`, `circle.mr2`, `g.mink` (2 rect mata), `path.mmouth`. `paintFace(svg, x)` mewarnai persis seperti `paintMood` mockup (`mix`, `mouthPath`).
+- `MoodDial` (forwardRef `{paint(x), glide(to), stop()}`, props `{getX, setX}`) — `svg.dial` viewBox 0 0 360 112, `role="slider"`, `tabIndex=0`, `aria-valuemin=1`, `aria-valuemax=5`, `aria-valuenow`/`aria-valuetext` diperbarui saat paint.
+  - `dialHTML(x)` — string garis busur + rect penunjuk yang sama persis dengan mockup; `paintDial(d, x)` memasangnya ke innerHTML.
+  - Drag: pointer capture, 90 px per level, kecepatan diabaikan bila jeda >80 ms, lepas → `glide(round(x − s·0.8))`.
+  - `glide`: requestAnimationFrame 380 ms ease-out cubic; `prefers-reduced-motion` langsung lompat. Panah kiri/bawah −1, kanan/atas +1. `mousedown` di-preventDefault.
+  - Perubahan dial dicat imperatif (tidak me-render ulang halaman); `buzz()` saat level bulat berubah.
+- `WeekMood({mood, today})` — `.panel > .wk`, 7 `.wd(.fut)`: label hari + `span.wc(.on)(.tdy)` `--c` + ikon `m{v}`.
+- `moodDate(now)` — "Dec 12, 09:41".
+- `chooseMood(day, v): Promise<void>` — membaca entri terbaru dari `moodRepo.get(day)`; nilai sama → hapus entri + tag, toast "Mood cleared"; nilai lain → simpan (tag dipertahankan), `ui.pop='m'` (500 ms), `buzz()`, toast "Feeling {nama} today".
+- `MoodPage()` — `.mp[--c]` (pill tanggal, face, `.mname[aria-live]`, dial, `button.mgo#m-go` "Continue"/"Clear mood" `.clr`), `.mtags(.rv)` chip `TAGS` (`moodRepo.toggleTag`) hanya bila hari ini sudah tersimpan, lalu "This week" + `WeekMood`. Halaman dipasang ulang (seperti `render()` mockup) saat data mood, hari, atau `visibilitychange` berubah; `ui.mx` disimpan di store tanpa berlangganan.
+- Tes: `src/features/mood/__tests__/mood.test.tsx` (3 tes).
