@@ -101,3 +101,29 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 - `body.nodock` (sub halaman / folder Notes), `body.prof` + `--pc` (warna habit streak tertinggi) di Profile; scroll #main ke atas tiap ganti path; menu ditutup; `intro=false` setelah mount; sinkron haptics dari settings.
 - `App`: `HashRouter > SvgDefs + AppShell`.
 - Kontrak untuk Stage 4B: `TabBar` merender `<div className="tabs" id="tabs">`; `Toast` membaca `useToastStore`; `Menu` membaca `useUi().menu`.
+
+## Stage 4B — Komponen shell dan umum, halaman placeholder
+
+### src/components
+- `TopBar({title, sub?, actions?, avatar=true})` — `header.top > .tl` (`h1.ttl` atau `button.tback#b-back` ikon left 14/2.6 + `span.ttl`, memanggil `useNav().back`) + `.tr` (`.apill` berisi `actions` + `#b-gomore` bila bukan sub, lalu avatar `#b-prof` → Profile). `.apill` tidak dirender bila kosong.
+- `TopButton({id, icon, label, ...button})` — `ib()` mockup, ikon 22/2.1.
+- `TabBar()` — `.tabs#tabs` + `i.ind` (lebar `calc((100% - 12px)/4)`, `translateX(idx*100%)`) + 4 `button.tab[data-t]`; tab aktif = `tabOf`.
+- `Avatar({img?, name?, big?, as='button'|'span', ...})` — foto / inisial `<b>` / ikon user (22/2 atau 44/1.8 bila big).
+- `Toast()` — `.toast#toast[role=status][aria-live=polite]` dari `useToastStore`.
+- `Menu()` — global (dipasang AppShell), portal ke body dari `useUi().menu`; posisi `top = bawah pemicu + 8`, `left = clamp(12, innerWidth - w - 12, kanan pemicu - w)`; klik item → tutup lalu `fn`; klik berikutnya di dokumen atau Esc → tutup. `MenuItem.danger` → label merah, `sel` → centang `.ck`.
+- `Sheet({show, children, sheetRef?})` — portal `.overlay > .scrim + .sheet[role=dialog][aria-modal=true]`; `open` setelah dua rAF; tutup: lepas `open`, buang setelah 420 ms (isi terakhir dipertahankan); scrim/Esc → `closeSheet()`. Satu `Sheet` per halaman dengan isi diganti sesuai `ui.sheet.type` (seperti renderSheet).
+- `SheetHeader({title, left?, titleStyle?})` — `.shead` (slot kiri default `<span>`, `h3`, `button.gbtn.round[data-close]` ikon close 20/2.2).
+- `Switch({on})` — `span.sw(.on)`.
+- `Segmented({options:[v,label][], value, onChange, dataAttr?})` — `.seg`, tombol aktif `class="sel"`.
+- `Stepper({label, value, min, max, onChange})` — `.step` dengan `data-st` Less/More (ikon 18/2.4) + `output`.
+- `ColorDots({value, onChange})` — `.dots` 8 `button.dot[data-co]` (`--c`, `sel`, aria-label "Color #hex").
+- `ConfirmButton({confirmKey, onConfirm, children:(armed)=>node, ...button})` — dua ketukan lewat `askConfirm` (reset 3 dtk).
+- `Heatmap({className, cells: HeatCell[], style?})`, `HeatCell{cls, style?, data?}` — `<div class> <i>…`.
+- `Ring({pct})` — `.ringbox > .ring[--p] + span`.
+- `Flame({n})`, `flameLevel(n)` — persis `flame()`.
+
+### src/features (placeholder, diganti stage berikutnya)
+- Named export: `HabitsPage, NotesPage (root + folder), NoteEditorPage, MoodPage, RemindersPage, MorePage, AnalyzePage, RecapPage, ProfilePage, EditProfilePage`. Masing-masing `div.page(.intro via useIntroOnce) > TopBar + section` dengan header persis renderTop (aksi tiap halaman). MorePage berisi grup navigasi mockup (Edit profile, Analyze, Recap); RecapPage tombol tahun aktif.
+
+### index.html
+- `#root` diberi `style="display:contents"` agar `.app{height:100%}` dihitung dari body seperti di mockup (tanpa mengubah mockup.css).
