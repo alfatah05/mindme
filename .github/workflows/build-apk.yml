@@ -23,14 +23,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: 'npm'
 
       - name: Install dependencies
         run: |
           npm install --no-audit --no-fund
           npm install -D @capacitor/cli@9.2.0 --no-audit --no-fund
-          ls -la node_modules/@capacitor/cli/bin 2>/dev/null || ls -la node_modules/@capacitor/cli 2>/dev/null || true
 
       - name: Build web assets
         run: npm run build
@@ -39,49 +38,7 @@ jobs:
         run: rm -f capacitor.config.ts
 
       - name: Sync Capacitor (Android)
-        id: sync
-        continue-on-error: true
-        run: |
-          set +e
-          {
-            echo "node=$(node -v)"
-            echo "which cap: $(command -v cap || true)"
-            echo "bin listing:"
-            ls -la node_modules/.bin/cap* 2>&1 || true
-            echo "package cli version:"
-            node -p "require('@capacitor/cli/package.json').version" 2>&1 || true
-            echo "--- doctor ---"
-            npx --no-install cap doctor 2>&1 || npx --yes @capacitor/cli@9.2.0 doctor 2>&1 || true
-            echo "--- sync ---"
-            npx --no-install cap sync android 2>&1 || npx --yes @capacitor/cli@9.2.0 sync android 2>&1
-            echo EXIT:$?
-          } | tee cap-sync.log
-          # Derive exit from last non-zero if EXIT line says non-zero
-          if grep -q '^EXIT:0$' cap-sync.log; then exit 0; else exit 1; fi
-
-      - name: Upload cap logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cap-logs
-          path: cap-sync.log
-          if-no-files-found: ignore
-          retention-days: 3
-
-      - name: Fail if sync failed
-        if: steps.sync.outcome != 'success'
-        run: |
-          echo "===== cap-sync.log ====="
-          cat cap-sync.log || echo '(no log)'
-          python3 - <<'PY'
-          import pathlib
-          t = pathlib.Path('cap-sync.log').read_text(errors='replace') if pathlib.Path('cap-sync.log').exists() else '(missing)'
-          # GitHub annotation max ~4k; keep printable
-          msg = ''.join(ch if ch.isprintable() or ch in '\n' else ' ' for ch in t[-1500:])
-          for line in msg.splitlines()[-20:]:
-              print(f'::error::{line}')
-          PY
-          exit 1
+        run: npx cap sync android
 
       - name: Setup Java
         uses: actions/setup-java@v4
