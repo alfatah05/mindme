@@ -23,23 +23,45 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --no-audit --no-fund
+          npm install -D @capacitor/cli@9.2.0 --no-audit --no-fund
 
       - name: Build web assets
         run: npm run build
 
+      - name: Remove TS config so Cap uses capacitor.config.json
+        run: rm -f capacitor.config.ts
+
       - name: Sync Capacitor (Android)
+        id: sync
+        continue-on-error: true
         run: |
-          set -eux
-          test -d dist
-          test -d android
-          test -f capacitor.config.json
-          npx --yes @capacitor/cli@9.2.0 doctor || true
-          npx --yes @capacitor/cli@9.2.0 sync android
+          node -v
+          ./node_modules/.bin/cap --version
+          ./node_modules/.bin/cap doctor 2>&1 | tee cap-doctor.log || true
+          ./node_modules/.bin/cap sync android 2>&1 | tee cap-sync.log
+
+      - name: Upload cap logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cap-logs
+          path: |
+            cap-doctor.log
+            cap-sync.log
+          retention-days: 3
+
+      - name: Fail if sync failed
+        if: steps.sync.outcome != 'success'
+        run: |
+          echo "cap sync failed — see cap-logs artifact"
+          cat cap-sync.log || true
+          exit 1
 
       - name: Setup Java
         uses: actions/setup-java@v4
