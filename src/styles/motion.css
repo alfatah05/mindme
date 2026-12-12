@@ -67,11 +67,31 @@ input.field:focus-visible{
   height:44px;
   border-radius:50%;
 }
+/* Step = lebar tab (44px = 100% of .ind) + gap (4px). Tanpa +gap, indikator miring di tab kanan. */
 .tabs.tabs-round .ind{
   top:4px;
   bottom:4px;
   left:4px;
   width:44px;
   border-radius:50%;
-  transition:transform .55s var(--ease);
+  transition:transform .42s var(--ease);
 }
+
+/* ---------- stagger masuk halaman (rise) ---------- */
+.intro .card,
+.intro .rem,
+.intro .nc,
+.intro .folder,
+.intro .mp,
+.intro .tile,
+.intro .panel,
+.intro .group,
+.intro .mcard,
+.intro .empty,
+.intro .frow,
+.intro .notes > *,
+.intro h2{
+  animation:rise .7s var(--ease) both;
+  animation-delay:calc(var(--i, 0) * 50ms);
+}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.95)}}
