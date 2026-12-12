@@ -1,4 +1,4 @@
-// Entry. Stage 3A: bootstrap data (migrasi + seed) sebelum render. Stage 11: service worker (offline, update diam-diam).
+// Entry. Stage 3A: bootstrap data. Stage 11: PWA SW. Stage 12: status bar / splash / notifikasi native.
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './styles/fonts.css';
@@ -6,15 +6,41 @@ import './styles/mockup.css';
 import './styles/motion.css';
 import App from './App';
 import { bootstrap } from './db/bootstrap';
+import { isNative } from './platform/platform';
 import { registerSW } from 'virtual:pwa-register';
+
+/** Status bar gelap + overlay, sembunyikan splash, jadwalkan notifikasi — hanya native. */
+async function initNative(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: '#000000' });
+    await StatusBar.setOverlaysWebView({ overlay: true });
+  } catch (e) {
+    console.warn('MindMe StatusBar init failed', e);
+  }
+  try {
+    const { SplashScreen } = await import('@capacitor/splash-screen');
+    await SplashScreen.hide();
+  } catch (e) {
+    console.warn('MindMe SplashScreen hide failed', e);
+  }
+  try {
+    const { rescheduleAll } = await import('./platform/notifications');
+    await rescheduleAll();
+  } catch (e) {
+    console.warn('MindMe notifications on launch failed', e);
+  }
+}
 
 async function start() {
   try {
     await bootstrap();
   } catch (e) {
-    // IndexedDB tidak tersedia (mis. mode privat lama): tetap render; repo akan gagal dan tercatat di konsol.
     console.error('MindMe bootstrap failed', e);
   }
+  await initNative();
   ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <React.StrictMode>
       <App />
@@ -24,9 +50,8 @@ async function start() {
 
 void start();
 
-// PWA: daftarkan SW segera. autoUpdate = SW baru aktif dan halaman dimuat ulang otomatis, tanpa UI/banner.
-// Cek update tiap 1 jam selama aplikasi terbuka (data aman: semua tersimpan di IndexedDB saat diketik).
-if ('serviceWorker' in navigator) {
+// PWA: hanya di web (bukan Capacitor native).
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !isNative()) {
   registerSW({
     immediate: true,
     onRegisteredSW(_url, reg) {
