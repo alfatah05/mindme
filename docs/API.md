@@ -44,3 +44,24 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 **bootstrap.ts**: `bootstrap(db?, now?):Promise<{migrated,seeded}>`: migrasi lalu seed bila belum pernah di-seed/impor dan habits kosong; satu transaksi, aman dipanggil berulang.
 
 **main.tsx**: `await bootstrap()` (error dicatat di konsol) lalu render.
+
+## Stage 3B (src/repo, src/hooks) — semua fungsi repo async; UI tidak menyentuh Dexie langsung
+
+**ids.ts**: `newId(prefix:'h'|'n'|'f'|'r'):string` (prefix + Date.now().toString(36), selalu naik).
+
+**habitRepo**: `HabitInput {name,icon,color,target}`, `list():HabitRecord[]` (urut position), `get(id)`, `create(input):id` (position terakhir+1), `update(id, patch)`, `remove(id)` (cascade log, transaksi), `checkIn(id, dayKey):number` (count baru; 0 = reset; -1 = habit tidak ada; transaksi §5.2), `getLogs(habitId?, from?, to?):LogRecord[]`.
+
+**noteRepo**: `NoteDraft {id,title,body,folder('' = root),pin}`, `newNoteId()`, `list()`, `get(id)`, `save(draft):'saved'|'deleted'|'skipped'` (autosave mockup; perbarui updatedAt; warna seed dipertahankan), `remove(id)`, `pin(id, pinned)`, `move(id, folderId)` (pin/move TIDAK mengubah ts, sama mockup).
+
+**folderRepo**: `list()`, `save({id?,name,color}):id`, `remove(id)` (note → root, transaksi).
+
+**moodRepo**: `get(date)`, `list()`, `set(date, v)` (tag dipertahankan), `clear(date)`, `choose(date, v):'set'|'cleared'` (nilai sama = hapus), `setTags(date, tags)`, `toggleTag(date, tag)`.
+
+**reminderRepo**: `ReminderInput` (Reminder dengan id opsional), `list()`, `get(id)`, `save(r):id`, `remove(id)`, `toggle(id):boolean|undefined`.
+
+**settingsRepo**: `get():Settings`, `update(patch):Settings`. **profileRepo**: `get():Profile`, `update(patch):Profile`.
+
+**dataRepo**: `toHabit(rec, logs):Habit`, `toNote(rec):Note`, `toMoodMap(rows)`, `RawTables`, `assemble(tables):AppData` (murni; urutan kunci habits,set,notes,mood,rem,folders,profile), `readTables()`, `exportData():AppData`, `exportJSON():string` (`JSON.stringify(S,null,1)`), `importJSON(text)` (fill() untuk field hilang; ganti semua data; throw `Error('Invalid data')`), `resetToSample(now?)` (= fresh(), profil kosong, settings default), `deleteAllHabits()` (hanya habits + logs).
+
+**hooks/useLive.ts**: `useLive(query, deps?, initial?)`: useLiveQuery dengan default.
+**hooks/useAppData.ts**: `useAppData():AppData|undefined` (objek S reaktif; undefined hanya sebelum query pertama), `reuseAppData(prev, next):AppData` (mempertahankan referensi habit/note/folder/reminder/set/mood/profile yang tidak berubah agar komponen memo tidak render ulang).
