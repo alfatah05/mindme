@@ -5,3 +5,4 @@ dev-dist
 .DS_Store
 android/app/build
 ios/App/Pods
+*.tsbuildinfo
