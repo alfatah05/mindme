@@ -1,9 +1,10 @@
 // Gestur geser antar 4 tab utama (tambahan di luar mockup).
 // - Halaman mengikuti jari secara realtime: transform #stage ditulis langsung per frame (requestAnimationFrame),
 //   tanpa render React selama geser; indikator tab ikut bergeser proporsional.
-// - Halaman tetangga baru dirender sekali saat geser horizontal terkunci (peek kiri/kanan), dilepas setelah selesai.
+// - Halaman tetangga sudah di-preload (AppShell); saat gestur horizontal terkunci hanya sinkron posisi.
 // - Lepas jari: snap ke halaman yang paling banyak terlihat (dengan sedikit proyeksi kecepatan agar flick terasa alami),
 //   kurva var(--ease). Ujung kiri/kanan diberi efek karet.
+// - onNear(i): dipanggil saat tab terdekat berubah (termasuk saat lewat 50%) supaya header ikut berganti tanpa menunggu commit.
 import { useEffect, useRef, type RefObject } from 'react';
 import { TABS } from './routes';
 
@@ -19,12 +20,14 @@ export interface SwipeTabsOptions {
   stage: RefObject<HTMLElement>;
   /** indeks tab utama aktif bila geser boleh dimulai, selain itu -1 */
   canStart: () => number;
-  /** pasang halaman tetangga (indeks, atau -1 bila tidak ada) */
+  /** pasang halaman tetangga (indeks, atau -1 bila tidak ada) — dipanggil saat lock horizontal */
   peek: (left: number, right: number) => void;
   /** pindah ke tab i (dipanggil setelah animasi snap selesai) */
   commit: (i: number) => void;
   /** geser dibatalkan: lepas halaman tetangga */
   cancel: () => void;
+  /** tab terdekat selama geser (untuk header); -1 saat tidak geser */
+  onNear?: (i: number) => void;
 }
 
 export function useSwipeTabs(o: SwipeTabsOptions): void {
@@ -54,6 +57,7 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
       if (k === near) return;
       near = k;
       document.querySelectorAll('#tabs .tab').forEach((b, j) => b.classList.toggle('sel', j === k));
+      opt.current.onNear?.(k);
     };
 
     const paint = () => {
@@ -106,7 +110,9 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
         }
         const i = ind();
         if (i) i.style.transition = 'none';
+        // Pastikan tetangga siap (AppShell biasanya sudah preload; tetap panggil agar top tersinkron)
         opt.current.peek(idx > 0 ? idx - 1 : -1, idx < TABS.length - 1 ? idx + 1 : -1);
+        opt.current.onNear?.(idx);
       }
       if (e.cancelable) e.preventDefault();
       let d = dx - base;
@@ -160,6 +166,7 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
           st.style.willChange = '';
         }
         opt.current.cancel();
+        opt.current.onNear?.(-1);
       }, ms + 20);
     };
 
