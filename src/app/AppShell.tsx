@@ -16,7 +16,7 @@ import { setHapticsEnabled } from '../platform/haptics';
 import { streak } from '../domain/metrics';
 import { HeaderBar } from '../components/HeaderBar';
 import { SlotContext } from '../store/headerStore';
-import { canAnimate, mainIndex, SLIDE_MS } from './motion';
+import { canAnimate, mainIndex } from './motion';
 import { PAGE_GAP, resetStage, useSwipeTabs } from './useSwipeTabs';
 
 /** Slot halaman di #stage. Saat geser antar 4 tab utama, halaman lama tetap dirender sebagai slot keluar. */
@@ -195,7 +195,6 @@ export function AppShell() {
       const from = mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
       const to = TABS.findIndex((t) => t[0] === tab);
       if (to < 0 || to === from) return;
-      // Bukan antar akar tab / reduced motion / sedang animasi → navigasi biasa
       if (from < 0 || !canAnimate() || tabAnim.current) {
         nav.go(tab);
         return;
@@ -207,7 +206,7 @@ export function AppShell() {
         return;
       }
 
-      const dir = to > from ? 1 : -1; // 1 = konten bergeser ke kiri (halaman baru dari kanan)
+      const dir = to > from ? 1 : -1;
       const side: 'l' | 'r' = dir > 0 ? 'r' : 'l';
       const top = peekTop(mainRef.current, st);
       const incoming = peekSlot(to, side, top);
@@ -217,12 +216,9 @@ export function AppShell() {
       }
 
       tabAnim.current = true;
-      // Pasang halaman tujuan di sisi masuk (boleh non-adjacent: cukup satu layar).
       setPeeks([incoming]);
-      // Header mengikuti tujuan di tengah animasi
       const targetKey = incoming.key;
 
-      // Tunggu DOM peek terpasang, lalu geser panel.
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           const w = st.offsetWidth + PAGE_GAP;
@@ -230,11 +226,9 @@ export function AppShell() {
           const inc = dir > 0 ? p.right : p.left;
           st.classList.add('swiping');
 
-          // Posisi awal: aktif 0, masuk di ±w
           setTx(p.active, 0);
           setTx(inc, dir * w);
 
-          // Indikator tab + sel
           const ind = document.querySelector<HTMLElement>('#tabs .ind');
           if (ind) {
             ind.style.transition = 'transform ' + SNAP_MS + 'ms var(--ease)';
@@ -242,7 +236,6 @@ export function AppShell() {
           }
           document.querySelectorAll('#tabs .tab').forEach((b, j) => b.classList.toggle('sel', j === to));
 
-          // Paksa reflow sebelum animasi
           void st.offsetWidth;
           const ease = 'transform ' + SNAP_MS + 'ms var(--ease)';
           setTx(p.active, -dir * w, ease);
@@ -337,6 +330,3 @@ export function AppShell() {
     </>
   );
 }
-
-// SLIDE_MS masih dipakai di tempat lain; diamkan import bila tree-shake mengeluh di typecheck ketat.
-void SLIDE_MS;
