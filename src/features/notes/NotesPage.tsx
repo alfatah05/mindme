@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, type MouseEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TopBar, TopButton } from '../../components/TopBar';
 import { Sheet } from '../../components/Sheet';
-import { useIntroOnce, useUi, randomColor, type FolderDraft } from '../../store/uiStore';
+import { useUi, randomColor, type FolderDraft } from '../../store/uiStore';
 import { toast } from '../../store/toastStore';
 import { useAppData } from '../../hooks/useAppData';
 import { useToday } from '../../hooks/useToday';
@@ -14,6 +14,7 @@ import { notesIn } from '../../domain/notes';
 import type { Folder, Note } from '../../domain/types';
 import * as noteRepo from '../../repo/noteRepo';
 import * as folderRepo from '../../repo/folderRepo';
+import { usePageIntro } from '../../app/pageIntro';
 import { NoteCard } from './NoteCard';
 import { FolderCard } from './FolderCard';
 import { FolderSheet } from './FolderSheet';
@@ -35,8 +36,9 @@ export async function saveFolderDraft(d: FolderDraft): Promise<void> {
 }
 
 export function NotesPage() {
-  const introOnce = useIntroOnce();
   const { id } = useParams();
+  // Root notes = main tab; folder view = sub halaman.
+  const introOnce = usePageIntro(id ? 'sub' : 'main');
   const navigate = useNavigate();
   const nav = useNav();
   const data = useAppData();
@@ -56,7 +58,7 @@ export function NotesPage() {
   }, [missing, navigate]);
   const fid = fo ? fo.id : '';
 
-  // class intro hanya sampai render ulang pertama (pageEl mockup membuat halaman baru tanpa intro).
+  // class intro hanya sampai render ulang pertama.
   const first = useRef<{ sig: unknown[] | null; gone: boolean }>({ sig: null, gone: false });
   const sig = [data?.notes, data?.folders, nsort, fid];
   if (data && !first.current.sig) first.current.sig = sig;
@@ -102,8 +104,9 @@ export function NotesPage() {
   let body = null;
   if (data && !missing) {
     const ns = notesIn(data.notes, fid, nsort);
+    let i = 0;
     const row = !fid && data.folders.length ? (
-      <div className="frow">
+      <div className="frow" style={{ ['--i' as string]: i++ }}>
         {data.folders.map((f) => (
           <FolderCard key={f.id} folder={f} count={data.notes.filter((n) => n.folder === f.id).length} onOpen={onFolderOpen} onMenu={onFolderMenu} />
         ))}
@@ -123,7 +126,7 @@ export function NotesPage() {
           {row}
           <div className="notes">
             {ns.map((n) => (
-              <NoteCard key={n.id} note={n} tint={fo && n.folder === fo.id ? fo.color : undefined} today={today} onOpen={onOpen} onMenu={onNoteMenu} />
+              <NoteCard key={n.id} note={n} i={i++} tint={fo && n.folder === fo.id ? fo.color : undefined} today={today} onOpen={onOpen} onMenu={onNoteMenu} />
             ))}
           </div>
         </>

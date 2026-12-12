@@ -4,7 +4,7 @@
 // sehingga animasi .mface.pop dan .mtags.rv diputar ulang selama ui.pop === 'm'.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TopBar } from '../../components/TopBar';
-import { useIntroOnce, useUi } from '../../store/uiStore';
+import { useUi } from '../../store/uiStore';
 import { toast } from '../../store/toastStore';
 import { useAppData } from '../../hooks/useAppData';
 import { useToday } from '../../hooks/useToday';
@@ -14,6 +14,7 @@ import { fmtMD, pad, tk } from '../../domain/dates';
 import { mix } from '../../domain/mood';
 import type { MoodMap } from '../../domain/types';
 import * as moodRepo from '../../repo/moodRepo';
+import { usePageIntro } from '../../app/pageIntro';
 import { MoodFace, type MoodFaceHandle } from './MoodFace';
 import { MoodDial, type MoodDialHandle } from './MoodDial';
 import { WeekMood } from './WeekMood';
@@ -40,7 +41,7 @@ export async function chooseMood(day: string, v: number): Promise<void> {
 }
 
 export function MoodPage() {
-  const introOnce = useIntroOnce();
+  const introOnce = usePageIntro('main');
   const data = useAppData();
   const today = useToday();
   const key = tk(today);
@@ -128,7 +129,7 @@ export function MoodPage() {
       <section key={seq}>
         {data ? (
           <>
-            <div className="mp" ref={mp}>
+            <div className="mp" ref={mp} style={{ ['--i' as string]: 0 }}>
               <div className="mdate">{moodDate(now)}</div>
               <MoodFace ref={face} pop={pop} />
               <div className="mname" aria-live="polite" ref={name}></div>
@@ -144,8 +145,10 @@ export function MoodPage() {
                 </div>
               ) : null}
             </div>
-            <h2>This week</h2>
-            <WeekMood mood={data.mood} today={today} />
+            <h2 style={{ ['--i' as string]: 1 }}>This week</h2>
+            <div style={{ ['--i' as string]: 2 }}>
+              <WeekMood mood={data.mood} today={today} />
+            </div>
           </>
         ) : null}
       </section>

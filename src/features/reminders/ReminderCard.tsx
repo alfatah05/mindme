@@ -2,7 +2,7 @@
 // freqTxt · jam, .cdw berisi .cd.sm ("in ..."/"Off") dan switch .rtog. Kartu redup (.off) bila event lewat / routine off.
 // data-cd = waktu kemunculan (ms) atau 0; hanya .cd dengan data-cd ≠ 0 yang diperbarui tiap 15 dtk (setInterval mockup),
 // lewat <Countdown> yang memakai useTick: hanya teks countdown itu yang render ulang.
-import { memo, useMemo, type KeyboardEvent, type MouseEvent } from 'react';
+import { memo, useMemo, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import { Icon } from '../../components/Icon';
 import { Switch } from '../../components/Switch';
 import { useTick } from '../../hooks/useTick';
@@ -34,11 +34,13 @@ export function Countdown({ at, sm, text, now }: CountdownProps) {
 export interface ReminderCardProps {
   r: Reminder;
   now: Date;
+  /** --i untuk stagger intro */
+  i?: number;
   onOpen: (id: string) => void;
   onToggle: (id: string) => void;
 }
 
-function ReminderCardInner({ r, now: pageNow, onOpen, onToggle }: ReminderCardProps) {
+function ReminderCardInner({ r, now: pageNow, i = 0, onOpen, onToggle }: ReminderCardProps) {
   // Toggle mockup menghitung ulang atOf kartu itu dengan waktu saat itu: waktu baru setiap r berubah.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => new Date(), [r, pageNow]);
@@ -57,8 +59,9 @@ function ReminderCardInner({ r, now: pageNow, onOpen, onToggle }: ReminderCardPr
     e.stopPropagation();
     onToggle(r.id);
   };
+  const style = { '--c': r.color || '#7BE05A', '--i': i } as CSSProperties;
   return (
-    <div className={'rem' + (off ? ' off' : '')} style={{ ['--c' as string]: r.color || '#7BE05A' }} data-rem={r.id} role="button" tabIndex={0} onClick={() => onOpen(r.id)} onKeyDown={key}>
+    <div className={'rem' + (off ? ' off' : '')} style={style} data-rem={r.id} role="button" tabIndex={0} onClick={() => onOpen(r.id)} onKeyDown={key}>
       <span className="ico">
         <Icon name={ev ? 'cal' : 'bell'} size={19} strokeWidth={2} />
       </span>

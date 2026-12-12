@@ -5,13 +5,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TopBar, TopButton } from '../../components/TopBar';
 import { Sheet } from '../../components/Sheet';
-import { useIntroOnce, useUi, randomColor, type ReminderDraft } from '../../store/uiStore';
+import { useUi, randomColor, type ReminderDraft } from '../../store/uiStore';
 import { toast } from '../../store/toastStore';
 import { useAppData } from '../../hooks/useAppData';
 import { groupReminders } from '../../domain/reminders';
 import { tk, today } from '../../domain/dates';
 import type { Reminder } from '../../domain/types';
 import * as reminderRepo from '../../repo/reminderRepo';
+import { usePageIntro } from '../../app/pageIntro';
 import { ReminderCard } from './ReminderCard';
 import { ReminderSheet } from './ReminderSheet';
 
@@ -66,7 +67,7 @@ export async function deleteReminder(id: string): Promise<void> {
 const remSig = (rem: Reminder[]): string => JSON.stringify(rem.map(({ on: _on, ...r }) => r));
 
 export function RemindersPage() {
-  const introOnce = useIntroOnce();
+  const introOnce = usePageIntro('main');
   const data = useAppData();
   const sheet = useUi((s) => s.sheet);
   const draft = useUi((s) => s.draft);
@@ -84,7 +85,7 @@ export function RemindersPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => new Date(), [sig, vis]);
 
-  // class intro hanya sampai render() berikutnya (sama pola NotesPage).
+  // class intro hanya sampai render() berikutnya.
   const first = useRef<{ sig: string | null; vis: number; gone: boolean }>({ sig: null, vis: 0, gone: false });
   if (sig !== null && first.current.sig === null) first.current = { sig, vis, gone: false };
   else if (first.current.sig !== null && (first.current.sig !== sig || first.current.vis !== vis)) first.current.gone = true;
@@ -98,11 +99,12 @@ export function RemindersPage() {
   let body = null;
   if (data) {
     const g = groupReminders(data.rem, now);
-    const card = (r: Reminder) => <ReminderCard key={r.id} r={r} now={now} onOpen={onOpen} onToggle={onToggle} />;
+    let i = 0;
+    const card = (r: Reminder) => <ReminderCard key={r.id} r={r} now={now} i={i++} onOpen={onOpen} onToggle={onToggle} />;
     const sec = (t: string, a: Reminder[]) =>
       a.length ? (
         <>
-          <h2 style={{ marginTop: 22 }}>{t}</h2>
+          <h2 style={{ marginTop: 22, ['--i' as string]: i }}>{t}</h2>
           {a.map(card)}
         </>
       ) : null;
