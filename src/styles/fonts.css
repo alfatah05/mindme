@@ -1,1 +1,7 @@
-/* Stage 1: @font-face Inter self-host dari /fonts/*.woff2 (ditulis AI di Stage 1). */
+/* Inter self-host (offline). File ada di public/fonts/. Tanpa Google Fonts. */
+/* Path /fonts/... = folder public/. Vite menulis ulang url ini sesuai base './' saat build (jalan di subfolder dan Capacitor). */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/Inter-Regular.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/Inter-Medium.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/Inter-SemiBold.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/Inter-Bold.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/Inter-ExtraBold.woff2') format('woff2')}
