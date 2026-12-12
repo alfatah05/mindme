@@ -78,20 +78,60 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      # compileSdk 36 → butuh platforms;android-36 + build-tools.
-      # Jangan include package 'tools' (sudah dihapus dari repo Google).
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
 
+      - name: Accept Android licenses
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT/licenses"
+          printf '%s\n' \
+            '24333f8a63b6825ea9c5514f83c2829b004d1fee' \
+            'd56f5187479451eabf01fb78af6dfcb131a6481e' \
+            '24333f8a63b6825ea9c5514f83c2829b004d1fee' \
+            > "$ANDROID_SDK_ROOT/licenses/android-sdk-license"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
       - name: Build Debug APK
+        id: gradle
+        continue-on-error: true
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set +e
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../gradle-debug.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload gradle log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-debug-log
+          path: gradle-debug.log
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Fail if gradle failed
+        if: steps.gradle.outcome != 'success'
+        run: |
+          echo "===== gradle-debug.log (tail) ====="
+          tail -n 80 gradle-debug.log || true
+          python3 - <<'PY'
+          from pathlib import Path
+          t = Path('gradle-debug.log').read_text(errors='replace') if Path('gradle-debug.log').exists() else ''
+          # Prefer lines with error/FAILURE
+          lines = [ln for ln in t.splitlines() if any(k in ln for k in ('FAILURE', 'error:', 'Error', 'What went wrong', 'Could not', 'A problem'))]
+          if not lines:
+              lines = t.splitlines()[-25:]
+          for ln in lines[-30:]:
+              clean = ''.join(ch if ch.isprintable() else ' ' for ch in ln)
+              print(f'::error::{clean[:200]}')
+          PY
+          exit 1
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
