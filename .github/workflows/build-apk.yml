@@ -23,7 +23,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version-file: '.nvmrc'
+          node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
@@ -34,10 +34,11 @@ jobs:
 
       - name: Sync Capacitor (Android)
         run: |
-          echo "node $(node -v)"
-          ls -la android | head
-          ls -la dist | head
-          npx --yes @capacitor/cli@9.2.0 --version
+          set -eux
+          test -d dist
+          test -d android
+          test -f capacitor.config.json
+          npx --yes @capacitor/cli@9.2.0 doctor || true
           npx --yes @capacitor/cli@9.2.0 sync android
 
       - name: Setup Java

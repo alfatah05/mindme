@@ -1,0 +1,12 @@
+{
+  "appId": "com.mindme.app",
+  "appName": "MindMe",
+  "webDir": "dist",
+  "backgroundColor": "#000000",
+  "ios": {
+    "contentInset": "never"
+  },
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}
