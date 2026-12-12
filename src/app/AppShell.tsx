@@ -17,7 +17,6 @@ import { HeaderBar } from '../components/HeaderBar';
 import { SlotContext } from '../store/headerStore';
 import { canAnimate, mainIndex } from './motion';
 import { PAGE_GAP, resetStage } from './useSwipeTabs';
-import { markLeftMain } from './pageIntro';
 
 /** Slot halaman di #stage. */
 interface Slot {
@@ -79,7 +78,6 @@ export function AppShell() {
   const tabGen = useRef(0);
   /** Indeks tab yang ditampilkan di navbar selama animasi (segera, tanpa nunggu route). */
   const [displayTab, setDisplayTab] = useState(() => Math.max(0, mainIndex(routeInfo(pathname))));
-  const wasMain = useRef(mainIndex(routeInfo(pathname)) >= 0);
 
   const info = routeInfo(pathname);
   const tabIdx = mainIndex(info);
@@ -132,15 +130,9 @@ export function AppShell() {
     });
   }, [tabIdx, pathname]);
 
-  // Sinkron displayTab ke route + tandai meninggalkan main (untuk intro saat kembali).
+  // Sinkron displayTab ke route setelah animasi selesai / navigasi non-tab.
   useLayoutEffect(() => {
-    if (onMain) {
-      if (!tabAnim.current) setDisplayTab(tabIdx);
-      wasMain.current = true;
-    } else {
-      if (wasMain.current) markLeftMain();
-      wasMain.current = false;
-    }
+    if (onMain && !tabAnim.current) setDisplayTab(tabIdx);
   }, [onMain, tabIdx, pathname]);
 
   /** Klik tab bar: animasi panel (tanpa gesture). */
@@ -211,10 +203,11 @@ export function AppShell() {
             setTx(el, (ti - to) * w, ease);
           });
 
+          // Ganti header lebih awal supaya pill sempat settle sebelum slide selesai.
           tabHdrTimer.current = setTimeout(() => {
             if (gen !== tabGen.current) return;
             setHeaderSlot(targetKey);
-          }, Math.round(SNAP_MS * 0.45));
+          }, Math.round(SNAP_MS * 0.2));
 
           tabTimer.current = setTimeout(() => {
             if (gen !== tabGen.current) return;
