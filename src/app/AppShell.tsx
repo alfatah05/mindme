@@ -94,6 +94,10 @@ export function AppShell() {
   const swiped = useRef(false);
   /** true selama animasi tab-bar (blok gestur & klik ganda) */
   const tabAnim = useRef(false);
+  /** Batalkan commit animasi lama saat user klik tab lain lebih cepat */
+  const tabTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tabHdrTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tabGen = useRef(0);
   const [peeks, setPeeks] = useState<PeekSlot[]>([]);
   const [headerSlot, setHeaderSlot] = useState('');
   const nearRef = useRef(-1);
@@ -192,10 +196,29 @@ export function AppShell() {
   /** Klik tab bar: animasi panel sama seperti gestur, lalu promote. */
   const onTab = useCallback(
     (tab: TabName) => {
-      const from = mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
       const to = TABS.findIndex((t) => t[0] === tab);
-      if (to < 0 || to === from) return;
-      if (from < 0 || !canAnimate() || tabAnim.current) {
+      if (to < 0) return;
+
+      // Batalkan commit animasi sebelumnya (klik cepat tidak boleh "balik" ke tab lama).
+      if (tabTimer.current) {
+        clearTimeout(tabTimer.current);
+        tabTimer.current = null;
+      }
+      if (tabHdrTimer.current) {
+        clearTimeout(tabHdrTimer.current);
+        tabHdrTimer.current = null;
+      }
+      const gen = ++tabGen.current;
+
+      if (tabAnim.current) {
+        tabAnim.current = false;
+        resetStage(stageRef.current);
+      }
+
+      const from = mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
+      if (to === from) return;
+
+      if (from < 0 || !canAnimate()) {
         nav.go(tab);
         return;
       }
@@ -221,6 +244,7 @@ export function AppShell() {
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
+          if (gen !== tabGen.current) return;
           const w = st.offsetWidth + PAGE_GAP;
           const p = panelEls(st);
           const inc = dir > 0 ? p.right : p.left;
@@ -241,9 +265,14 @@ export function AppShell() {
           setTx(p.active, -dir * w, ease);
           setTx(inc, 0, ease);
 
-          window.setTimeout(() => setHeaderSlot(targetKey), Math.round(SNAP_MS * 0.45));
+          tabHdrTimer.current = setTimeout(() => {
+            if (gen !== tabGen.current) return;
+            setHeaderSlot(targetKey);
+          }, Math.round(SNAP_MS * 0.45));
 
-          window.setTimeout(() => {
+          tabTimer.current = setTimeout(() => {
+            if (gen !== tabGen.current) return;
+            tabTimer.current = null;
             if (ind) ind.style.transition = '';
             swiped.current = true;
             tabAnim.current = false;
