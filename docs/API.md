@@ -205,3 +205,13 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 - `ReminderSheet({draft, onChange, onSubmit, onDelete})` — "New reminder"/"Edit reminder", `Segmented` Event|Routine (`data-rk`), `input.field#r-label` (maks 40, placeholder per jenis, Enter = Save bila judul tidak kosong). Event: `lbl When`, Date `#r-date`, Time `#r-time`. Routine: `lbl Repeat`, Daily|Weekly|Monthly (`data-rf`), Weekly `.dsel[--c]` 7 tombol `data-rd` (aria Mon…Sun), Monthly stepper "Day of month" `data-dm` (Earlier/Later, 1–31), "Remind me at" `#r-time`. Lalu `ColorDots`, `button.cta#r-save` "Save reminder" (disabled bila judul kosong), dan di mode ubah `ConfirmButton` `cta danger [data-rdel]` 'rdel' ("Delete reminder"/"Tap again to delete"). `onChange` menerima patch atau fungsi `(draft) => patch`, sehingga klik beruntun dihitung dari draft terbaru.
 - `toggleDay(days, i): number[]` — tambah hari di akhir atau buang (diurutkan saat simpan).
 - Tes: `src/features/reminders/__tests__/reminders.test.tsx` (4 tes).
+
+## Stage 9A — Analyze
+
+### src/features/analyze
+- `AnalyzePage()` — `/more/analyze`: `TopBar` sub + `#b-range` (ikon sliders) → menu Week/Month/Year (centang; `setRange` → off=0, sel=null). Isi `<section>` = `AnalyzeBody` yang dipasang ulang (key) setiap render() mockup: ganti rentang/periode (juga bila sama), data habit berubah, ganti hari, `visibilitychange` tanpa sheet → garis digambar ulang, bar tumbuh, readout kembali "Tap a point for details".
+  - `.chips#chips` (`chipOffsets`: week/month [3,2,1,0], year [1,0]; `button.chip(.sel)[data-off]`, label `periodFor().label`), `h2` "Completion over time" (margin-top 20), `.readout#readout` ("{label} · <b>n%</b> of habits done" setelah titik diketuk), `.chartwrap#chart`, `.tiles` (Average rate: ikon half 16 + `Ring` + `rateNote`; Total check-ins: ikon list 16 + `.big` + "Last period: <b>n</b>"), `h2 By habit` + `.row[--c]` (`.ico` 17/2.1, `.nm`, `.bar.g > i[width]`, `.pc`) atau `.empty` "No habits yet.".
+  - Ketuk titik → `setSel(i)`, readout diperbarui, grafik render ulang tanpa class `draw`.
+- `RANGES: [AnalyzeRange, string][]`, `chipOffsets(r): number[]`, `pointLabel(i, p, r): string` (nama bulan penuh untuk year, `fmtMD` untuk week/month).
+- `CompletionChart({pts, p, r, sel, anim, onPick})` (memo) — SVG persis `chartSVG` dari `chartGeometry`: `linearGradient#lg`, grid + label Y, garis vertikal (week), label X, `path.line(.draw)` pathLength 1, titik (`circle` + `circle.hit[data-i]` r=14).
+- Tes: `src/features/analyze/__tests__/analyze.test.tsx` (3 tes).
