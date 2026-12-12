@@ -1,6 +1,7 @@
 // .tabs#tabs: indikator .ind meluncur (translateX(idx*100%), lebar calc((100% - 12px)/4)) + 4 tombol .tab.
 import { Icon } from './Icon';
-import { TABS, useNav, type TabName } from '../app/routes';
+import { TABS, useNav } from '../app/routes';
+import type { TabName } from '../store/uiStore';
 
 export interface TabBarProps {
   /** Intercept klik tab utama (animasi sama dengan gestur). Default: nav.go */
