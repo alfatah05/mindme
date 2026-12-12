@@ -39,7 +39,6 @@ function panels(stage: HTMLElement): { active: HTMLElement | null; left: HTMLEle
       else if (el.classList.contains('r')) right = el;
       return;
     }
-    // slot aktif: relative, bukan peek/out
     if (!active) active = el;
   });
   return { active, left, right };
@@ -65,7 +64,7 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
     const main = opt.current.main.current;
     if (!main) return;
     let on = false;
-    let lock = 0; // 0 belum, 1 horizontal, -1 vertikal
+    let lock = 0;
     let idx = -1;
     let sx = 0;
     let sy = 0;
@@ -91,14 +90,13 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
       const st = opt.current.stage.current;
       if (st) {
         const p = panels(st);
-        // aktif di `off`; kiri di off-w; kanan di off+w (w sudah termasuk PAGE_GAP)
         setTx(p.active, off);
         setTx(p.left, off - w);
         setTx(p.right, off + w);
       }
       const i = ind();
-      if (i) i.style.transform = 'translateX(' + (idx - off / w) * 100 + '%)';
-      mark(Math.round(idx - off / w));
+      if (i && w) i.style.transform = 'translateX(' + (idx - off / w) * 100 + '%)';
+      mark(Math.round(idx - (w ? off / w : 0)));
     };
 
     const clearPanelTx = (st: HTMLElement | null) => {
@@ -145,16 +143,18 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
         near = idx;
         const st = opt.current.stage.current;
         w = (st ? st.offsetWidth : window.innerWidth) + PAGE_GAP;
+        // Tetangga harus sudah di DOM (preload AppShell) sebelum class swiping menimpa transform CSS.
+        opt.current.peek(idx > 0 ? idx - 1 : -1, idx < TABS.length - 1 ? idx + 1 : -1);
         if (st) st.classList.add('swiping');
         const i = ind();
         if (i) i.style.transition = 'none';
-        // Pastikan tetangga terpasang (preload); top disinkron di AppShell
-        opt.current.peek(idx > 0 ? idx - 1 : -1, idx < TABS.length - 1 ? idx + 1 : -1);
         opt.current.onNear?.(idx);
+        // Posisi awal langsung (off≈0) agar peek tidak sempat di (0,0).
+        off = 0;
+        paint();
       }
       if (e.cancelable) e.preventDefault();
       let d = dx - base;
-      // ujung: tidak ada tetangga -> efek karet
       if ((d > 0 && idx === 0) || (d < 0 && idx === TABS.length - 1)) d = Math.sign(d) * Math.min(w * 0.25, Math.abs(d) * 0.3);
       off = Math.max(-w, Math.min(w, d));
       const dt = performance.now() - lt;
@@ -196,7 +196,6 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
         settling = false;
         if (i) i.style.transition = '';
         if (to !== idx) {
-          // commit: AppShell promote peek; transform dibersihkan di resetStage
           opt.current.commit(to);
           return;
         }
