@@ -77,7 +77,7 @@ describe('Notes', () => {
 
   it('folder: tinted, sub header, add langsung membuat note di folder', async () => {
     await click($('[data-fld="f0"]'));
-    await until(() => ids().length === 2);
+    await until(() => ids().length === 2 && $('.tback .ttl')?.textContent === 'Personal');
     expect($('.tback .ttl')!.textContent).toBe('Personal');
     expect($$('.nc.tinted').length).toBe(2);
     expect(document.body.classList.contains('nodock')).toBe(true);
