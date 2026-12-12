@@ -23,8 +23,14 @@ async function until(fn: () => boolean, ms = 2000) {
     });
   }
 }
+/** Scope ke panel tab aktif (bukan peek cache) supaya h2 Mood dll. tidak ikut. */
+const activeRoot = (): ParentNode =>
+  document.querySelector('#stage > .pslot:not(.peek)') ?? document;
 const $ = (s: string) => document.querySelector(s) as HTMLElement | null;
 const $$ = (s: string) => Array.from(document.querySelectorAll(s)) as HTMLElement[];
+/** Query di dalam panel utama aktif saja. */
+const $a = (s: string) => activeRoot().querySelector(s) as HTMLElement | null;
+const $$a = (s: string) => Array.from(activeRoot().querySelectorAll(s)) as HTMLElement[];
 const click = async (el: Element | null) => {
   if (!el) throw new Error('missing element');
   await act(async () => {
@@ -39,7 +45,7 @@ const type = async (sel: string, v: string) => {
   });
 };
 const toastMsg = () => useToastStore.getState().msg;
-const titles = () => $$('.rem .rl2').map((e) => e.textContent);
+const titles = () => $$a('.rem .rl2').map((e) => e.textContent);
 
 beforeEach(async () => {
   await db.transaction('rw', db.allTables, async () => {
@@ -52,7 +58,7 @@ beforeEach(async () => {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => root!.render(<HashRouter><AppShell /></HashRouter>));
-  await until(() => $$('.rem').length > 0);
+  await until(() => $$a('.rem').length > 0);
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -68,10 +74,10 @@ describe('toggleDay', () => {
 
 describe('Reminders', () => {
   it('urutan upcoming → Routines, footer, toggle tanpa memasang ulang kartu', async () => {
-    expect($$('section h2').map((h) => h.textContent)).toEqual(['Routines']);
+    expect($$a('section h2').map((h) => h.textContent)).toEqual(['Routines']);
     expect(titles().slice(0, 3)).toEqual(['Team meeting', 'Dentist', 'Family dinner']);
-    expect($('.foot')!.textContent).toBe('Prototype \u00b7 reminders are saved but do not send notifications yet');
-    const card = $$('.rem').find((e) => e.querySelector('.rtog'))!;
+    expect($a('.foot')!.textContent).toBe('Prototype \u00b7 reminders are saved but do not send notifications yet');
+    const card = $$a('.rem').find((e) => e.querySelector('.rtog'))!;
     const sw = card.querySelector('.sw')!;
     expect(card.querySelector('.cd')!.textContent).toMatch(/^in /);
     await click(card.querySelector('.rtog'));
@@ -92,9 +98,9 @@ describe('Reminders', () => {
     await type('#r-date', '2020-01-01');
     await click($('#r-save'));
     await until(() => toastMsg() === 'Reminder added');
-    await until(() => $$('section h2').length === 2);
-    expect($$('section h2').map((h) => h.textContent)).toEqual(['Routines', 'Passed']);
-    const passed = $$('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Old thing')!;
+    await until(() => $$a('section h2').length === 2);
+    expect($$a('section h2').map((h) => h.textContent)).toEqual(['Routines', 'Passed']);
+    const passed = $$a('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Old thing')!;
     expect(passed.classList.contains('off')).toBe(true);
     expect(passed.querySelector('.cd')!.textContent).toBe('Passed');
 
@@ -109,12 +115,12 @@ describe('Reminders', () => {
     await click($('[data-rd="2"]'));
     await click($('#r-save'));
     await until(() => toastMsg() === 'Reminder saved');
-    await until(() => titles().includes('Old thing') && !$$('section h2').some((h) => h.textContent === 'Passed'));
+    await until(() => titles().includes('Old thing') && !$$a('section h2').some((h) => h.textContent === 'Passed'));
     const r = (await db.reminders.toArray()).find((x) => x.title === 'Old thing')!;
     expect(r.kind === 'routine' && r.days).toEqual([2, 6]);
-    expect($$('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Old thing')!.querySelector('.rs')!.textContent).toBe('Wed, Sun \u00b7 09:00');
+    expect($$a('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Old thing')!.querySelector('.rs')!.textContent).toBe('Wed, Sun \u00b7 09:00');
 
-    await click($$('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Old thing')!);
+    await click($$a('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Old thing')!);
     await until(() => !!$('[data-rdel]'));
     await click($('[data-rdel]'));
     expect($('[data-rdel]')!.textContent).toBe('Tap again to delete');
@@ -132,7 +138,7 @@ describe('Reminders', () => {
     await act(async () => {
       await db.reminders.clear();
     });
-    await until(() => !!$('.empty'));
-    expect($('.empty')!.innerHTML).toBe('No reminders yet.<br>Tap Add to create one.');
+    await until(() => !!$a('.empty'));
+    expect($a('.empty')!.innerHTML).toBe('No reminders yet.<br>Tap Add to create one.');
   });
 });
