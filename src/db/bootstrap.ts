@@ -1,2 +1,28 @@
-// Stage 3: Cek DB kosong, isi seed, jalankan migrasi sekali jalan
-export {};
+// Dijalankan sekali sebelum render pertama: migrasi data lama (bila ada), lalu seed bila DB kosong.
+import { db as defaultDb, type MindMeDB } from './db';
+import { migrateLegacy } from './migrateLegacy';
+import { seedDatabase } from './seed';
+
+export interface BootstrapResult {
+  migrated: boolean;
+  seeded: boolean;
+}
+
+/**
+ * Aman dipanggil berulang (reload tidak menduplikasi): seluruh cek + tulis berada dalam satu transaksi rw,
+ * jadi dua tab yang terbuka bersamaan pun tidak menulis seed dua kali.
+ * "DB kosong" = belum ada data contoh/impor (meta.seededAt dan meta.legacy!=='imported') DAN tabel habits kosong.
+ * Pengguna yang menghapus semua habit (Delete all habits) tidak akan di-seed ulang.
+ */
+export async function bootstrap(db: MindMeDB = defaultDb, now: Date = new Date()): Promise<BootstrapResult> {
+  const migrated = await migrateLegacy(db, now);
+  const seeded = await db.transaction('rw', db.allTables, async () => {
+    const m = await db.singletons.get('meta');
+    const meta = m && m.key === 'meta' ? m.value : {};
+    if (meta.seededAt || meta.legacy === 'imported') return false;
+    if ((await db.habits.count()) > 0) return false;
+    await seedDatabase(db, now);
+    return true;
+  });
+  return { migrated, seeded };
+}

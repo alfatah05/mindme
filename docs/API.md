@@ -30,3 +30,17 @@ Lampirkan file ini di stage berikutnya supaya AI tahu nama fungsi, parameter, da
 **mood.ts**: `moodOf(mood,d)`, `mix(x)`, `mouthPath(x)`, `dialTicks(x):DialTick[]` ({x1,y1,x2,y2,stroke,strokeWidth,opacity}), `moodRecapYear(mood,y,today):{cells[{key,fut,v,color}],n,avg,avgColor,avgName,counts,rows[{v,name,color,count,pct}]}`.
 
 **reminders.ts**: `atOf(r,now):Date|null`, `fmtCD(ms)`, `whenTxt(at,now)`, `freqTxt(r)`, `nextRem(rem,set,now):{title,at}|null`, `remSub(rem,set,now)`, `groupReminders(rem,now):{upcoming,routines,passed}`.
+
+## Stage 3A (src/db)
+
+**schema.ts**: `HabitRecord {id,name,icon,color,target,position,createdAt}`, `LogRecord {habitId,date,count,updatedAt}` (PK `[habitId+date]`), `NoteRecord {id,title,body,color?,pin,updatedAt(=ts),folderId('' = root)}`, `FolderRecord`, `MoodRecord {date,v,tags}`, `ReminderRecord` (= Reminder mockup), `Meta {legacy?:'imported'|'none'|'invalid', seededAt?}`, `SingletonRecord` (`{key:'settings',value:Settings}` | `'profile'` | `'meta'`), `SingletonKey`, `DEFAULT_SETTINGS`, `DEFAULT_PROFILE`, `DbRecords`, `appDataToRecords(data, now?):DbRecords` (bentuk mockup → record; position = indeks).
+
+**db.ts**: `DB_NAME='mindme'`, `class MindMeDB extends Dexie` (tabel `habits, logs, notes, folders, mood, reminders, singletons`; getter `allTables`), `db` (instance tunggal).
+
+**seed.ts**: `mulberry(a)`, `seed(now?):Habit[]`, `extras(hs, now?):{notes,mood,rem,folders}`, `fresh(now?):AppData` (identik mockup), `writeAppData(db, data, now?)` (ganti isi semua tabel data + settings/profile, satu transaksi), `seedDatabase(db, now?)` (fresh + meta.seededAt).
+
+**migrateLegacy.ts**: `LegacyData`, `fillLegacy(o, now?):AppData` (= fill() mockup), `readLegacy(storage?)`: `LegacyData | null | 'invalid'`, `migrateLegacy(db, now?, storage?):Promise<boolean>` (sekali; tandai meta.legacy; localStorage tidak dihapus).
+
+**bootstrap.ts**: `bootstrap(db?, now?):Promise<{migrated,seeded}>`: migrasi lalu seed bila belum pernah di-seed/impor dan habits kosong; satu transaksi, aman dipanggil berulang.
+
+**main.tsx**: `await bootstrap()` (error dicatat di konsol) lalu render.
