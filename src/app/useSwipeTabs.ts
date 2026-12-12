@@ -1,10 +1,8 @@
 // Gestur geser antar 4 tab utama (tambahan di luar mockup).
-// - Halaman mengikuti jari secara realtime: transform #stage ditulis langsung per frame (requestAnimationFrame),
-//   tanpa render React selama geser; indikator tab ikut bergeser proporsional.
-// - Halaman tetangga sudah di-preload (AppShell); saat gestur horizontal terkunci hanya sinkron posisi.
-// - Lepas jari: snap ke halaman yang paling banyak terlihat (dengan sedikit proyeksi kecepatan agar flick terasa alami),
-//   kurva var(--ease). Ujung kiri/kanan diberi efek karet.
-// - onNear(i): dipanggil saat tab terdekat berubah (termasuk saat lewat 50%) supaya header ikut berganti tanpa menunggu commit.
+// - Tiap panel (.pslot aktif + .peek.l/.peek.r) di-transform per frame — bukan #stage —
+//   supaya overflow:hidden di #stage tidak memotong tetangga (penyebab layar hitam saat geser).
+// - Indikator tab ikut bergeser proporsional; onNear untuk header saat lewat 50%.
+// - Lepas jari: snap dengan kurva var(--ease); ujung kiri/kanan efek karet.
 import { useEffect, useRef, type RefObject } from 'react';
 import { TABS } from './routes';
 
@@ -24,10 +22,39 @@ export interface SwipeTabsOptions {
   peek: (left: number, right: number) => void;
   /** pindah ke tab i (dipanggil setelah animasi snap selesai) */
   commit: (i: number) => void;
-  /** geser dibatalkan: lepas halaman tetangga */
+  /** geser dibatalkan */
   cancel: () => void;
   /** tab terdekat selama geser (untuk header); -1 saat tidak geser */
   onNear?: (i: number) => void;
+}
+
+function panels(stage: HTMLElement): { active: HTMLElement | null; left: HTMLElement | null; right: HTMLElement | null } {
+  let active: HTMLElement | null = null;
+  let left: HTMLElement | null = null;
+  let right: HTMLElement | null = null;
+  stage.querySelectorAll<HTMLElement>(':scope > .pslot').forEach((el) => {
+    if (el.classList.contains('out')) return;
+    if (el.classList.contains('peek')) {
+      if (el.classList.contains('l')) left = el;
+      else if (el.classList.contains('r')) right = el;
+      return;
+    }
+    // slot aktif: relative, bukan peek/out
+    if (!active) active = el;
+  });
+  return { active, left, right };
+}
+
+function setTx(el: HTMLElement | null, x: number | null, transition = '') {
+  if (!el) return;
+  el.style.transition = transition;
+  if (x === null) {
+    el.style.transform = '';
+    el.style.willChange = '';
+  } else {
+    el.style.willChange = 'transform';
+    el.style.transform = 'translate3d(' + x + 'px,0,0)';
+  }
 }
 
 export function useSwipeTabs(o: SwipeTabsOptions): void {
@@ -51,7 +78,6 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
     let raf = 0;
     let settling = false;
     const ind = () => document.querySelector<HTMLElement>('#tabs .ind');
-    // ikon tab aktif (.sel) mengikuti tab terdekat dengan indikator selama geser
     let near = -1;
     const mark = (k: number) => {
       if (k === near) return;
@@ -63,10 +89,25 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
     const paint = () => {
       raf = 0;
       const st = opt.current.stage.current;
-      if (st) st.style.transform = 'translate3d(' + off + 'px,0,0)';
+      if (st) {
+        const p = panels(st);
+        // aktif di `off`; kiri di off-w; kanan di off+w (w sudah termasuk PAGE_GAP)
+        setTx(p.active, off);
+        setTx(p.left, off - w);
+        setTx(p.right, off + w);
+      }
       const i = ind();
       if (i) i.style.transform = 'translateX(' + (idx - off / w) * 100 + '%)';
       mark(Math.round(idx - off / w));
+    };
+
+    const clearPanelTx = (st: HTMLElement | null) => {
+      if (!st) return;
+      const p = panels(st);
+      setTx(p.active, null);
+      setTx(p.left, null);
+      setTx(p.right, null);
+      st.classList.remove('swiping');
     };
 
     const start = (e: TouchEvent) => {
@@ -104,13 +145,10 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
         near = idx;
         const st = opt.current.stage.current;
         w = (st ? st.offsetWidth : window.innerWidth) + PAGE_GAP;
-        if (st) {
-          st.style.transition = 'none';
-          st.style.willChange = 'transform';
-        }
+        if (st) st.classList.add('swiping');
         const i = ind();
         if (i) i.style.transition = 'none';
-        // Pastikan tetangga siap (AppShell biasanya sudah preload; tetap panggil agar top tersinkron)
+        // Pastikan tetangga terpasang (preload); top disinkron di AppShell
         opt.current.peek(idx > 0 ? idx - 1 : -1, idx < TABS.length - 1 ? idx + 1 : -1);
         opt.current.onNear?.(idx);
       }
@@ -132,10 +170,8 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
       if (lock !== 1) return;
       if (raf) cancelAnimationFrame(raf);
       paint();
-      // proyeksi ringan: posisi + kecepatan (px/ms) x 160 ms
       const proj = off + Math.max(-2, Math.min(2, v)) * 160;
       let to = idx;
-      // flick: kecepatan > 0,4 px/ms searah geser juga pindah halaman
       const flick = Math.abs(v) > 0.4 && Math.abs(off) > 24 && Math.sign(v) === Math.sign(off);
       if ((proj < -w / 2 || (flick && off < 0)) && idx < TABS.length - 1) to = idx + 1;
       else if ((proj > w / 2 || (flick && off > 0)) && idx > 0) to = idx - 1;
@@ -143,13 +179,16 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
       const st = opt.current.stage.current;
       const i = ind();
       const ms = Math.round(SNAP_MS * Math.max(0.55, Math.min(1, Math.abs(target - off) / w + 0.35)));
+      const ease = ms + 'ms var(--ease)';
       settling = true;
       if (st) {
-        st.style.transition = 'transform ' + ms + 'ms var(--ease)';
-        st.style.transform = 'translate3d(' + target + 'px,0,0)';
+        const p = panels(st);
+        setTx(p.active, target, 'transform ' + ease);
+        setTx(p.left, target - w, 'transform ' + ease);
+        setTx(p.right, target + w, 'transform ' + ease);
       }
       if (i) {
-        i.style.transition = 'transform ' + ms + 'ms var(--ease)';
+        i.style.transition = 'transform ' + ease;
         i.style.transform = 'translateX(' + to * 100 + '%)';
       }
       mark(to);
@@ -157,14 +196,11 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
         settling = false;
         if (i) i.style.transition = '';
         if (to !== idx) {
+          // commit: AppShell promote peek; transform dibersihkan di resetStage
           opt.current.commit(to);
           return;
         }
-        if (st) {
-          st.style.transition = '';
-          st.style.transform = '';
-          st.style.willChange = '';
-        }
+        clearPanelTx(st);
         opt.current.cancel();
         opt.current.onNear?.(-1);
       }, ms + 20);
@@ -184,10 +220,16 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
   }, []);
 }
 
-/** Reset transform #stage setelah pindah tab lewat geser (dipanggil di layout effect, sebelum paint). */
+/** Reset transform panel setelah pindah tab lewat geser (dipanggil di layout effect, sebelum paint). */
 export function resetStage(st: HTMLElement | null): void {
   if (!st) return;
-  st.style.transition = 'none';
+  st.classList.remove('swiping');
+  st.style.transition = '';
   st.style.transform = '';
   st.style.willChange = '';
+  st.querySelectorAll<HTMLElement>(':scope > .pslot').forEach((el) => {
+    el.style.transition = '';
+    el.style.transform = '';
+    el.style.willChange = '';
+  });
 }
