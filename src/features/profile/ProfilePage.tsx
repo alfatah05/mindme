@@ -80,7 +80,9 @@ export function ProfilePage() {
     const top = st.rows[0];
     body = (
       <div className="prf">
-        <Avatar as="span" big img={p.img} name={n} style={{ ['--i' as string]: 0 }} />
+        <div style={{ ['--i' as string]: 0 }}>
+          <Avatar as="span" big img={p.img} name={n} />
+        </div>
         <h2 style={{ ['--i' as string]: 1 }}>{n || 'My habits'}</h2>
         <small style={{ ['--i' as string]: 2 }}>Since {fmtSince.format(st.first)}</small>
         {top && (
