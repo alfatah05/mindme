@@ -51,7 +51,7 @@ const allMainPanes = (active: number): TabPane[] =>
     loc: tabLoc(i),
   }));
 
-const SNAP_MS = 420;
+const SNAP_MS = 380;
 
 function setTx(el: HTMLElement | null, x: number | null, transition = '') {
   if (!el) return;
@@ -76,8 +76,11 @@ export function AppShell() {
   const tabTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabHdrTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabGen = useRef(0);
-  /** Indeks tab yang ditampilkan di navbar selama animasi (segera, tanpa nunggu route). */
+  /** Indeks tab yang ditampilkan di navbar (segera, tanpa nunggu route). */
   const [displayTab, setDisplayTab] = useState(() => Math.max(0, mainIndex(routeInfo(pathname))));
+  /** Ref mirror supaya onTab selalu baca nilai terbaru (hindari stale closure saat spam-klik). */
+  const displayTabRef = useRef(displayTab);
+  displayTabRef.current = displayTab;
 
   const info = routeInfo(pathname);
   const tabIdx = mainIndex(info);
@@ -119,7 +122,7 @@ export function AppShell() {
     else setHeaderSlot(cur.key);
   }, [onMain, tabIdx, cur.key]);
 
-  // Jaga cache 4 tab saat di strip utama.
+  // Jaga cache 4 tab saat di strip utama (jangan ganggu saat animasi tab).
   useLayoutEffect(() => {
     if (tabIdx < 0 || tabAnim.current) return;
     setPanes((prev) => {
@@ -132,15 +135,19 @@ export function AppShell() {
 
   // Sinkron displayTab ke route setelah animasi selesai / navigasi non-tab.
   useLayoutEffect(() => {
-    if (onMain && !tabAnim.current) setDisplayTab(tabIdx);
+    if (onMain && !tabAnim.current) {
+      setDisplayTab(tabIdx);
+      displayTabRef.current = tabIdx;
+    }
   }, [onMain, tabIdx, pathname]);
 
-  /** Klik tab bar: animasi panel (tanpa gesture). */
+  /** Klik tab bar: animasi panel. Aman di-spam: always ikut target terakhir. */
   const onTab = useCallback(
     (tab: TabName) => {
       const to = TABS.findIndex((t) => t[0] === tab);
       if (to < 0) return;
 
+      // Batalkan animasi/timer sebelumnya.
       if (tabTimer.current) {
         clearTimeout(tabTimer.current);
         tabTimer.current = null;
@@ -151,18 +158,33 @@ export function AppShell() {
       }
       const gen = ++tabGen.current;
 
-      if (tabAnim.current) {
+      const wasAnim = tabAnim.current;
+      if (wasAnim) {
         tabAnim.current = false;
         resetStage(stageRef.current);
       }
 
-      const from = mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
-      if (to === from) return;
+      // from = posisi visual saat ini.
+      // Saat interrupt animasi, pakai displayTab (target animasi sebelumnya),
+      // bukan hash route yang mungkin belum pindah.
+      const fromRoute = mainIndex(routeInfo(window.location.hash.slice(1) || '/'));
+      const from = wasAnim ? displayTabRef.current : fromRoute;
 
-      // Segera update navbar supaya tidak lag / salah icon saat spam-klik.
+      // Navbar langsung ikut klik — selalu.
       setDisplayTab(to);
+      displayTabRef.current = to;
+
+      // Sudah di tab yang sama secara visual → pastikan route + pane rapi, selesai.
+      if (to === from) {
+        setPanes(allMainPanes(to));
+        setHeaderSlot(peekKey(to));
+        if (fromRoute !== to) nav.go(tab);
+        return;
+      }
 
       if (from < 0 || !canAnimate()) {
+        setPanes(allMainPanes(to));
+        setHeaderSlot(peekKey(to));
         nav.go(tab);
         return;
       }
@@ -173,6 +195,7 @@ export function AppShell() {
         return;
       }
 
+      // Siapkan panel dari posisi visual `from`.
       setPanes(allMainPanes(from));
       const targetKey = peekKey(to);
       tabAnim.current = true;
@@ -203,11 +226,10 @@ export function AppShell() {
             setTx(el, (ti - to) * w, ease);
           });
 
-          // Ganti header lebih awal supaya pill sempat settle sebelum slide selesai.
           tabHdrTimer.current = setTimeout(() => {
             if (gen !== tabGen.current) return;
             setHeaderSlot(targetKey);
-          }, Math.round(SNAP_MS * 0.2));
+          }, Math.round(SNAP_MS * 0.25));
 
           tabTimer.current = setTimeout(() => {
             if (gen !== tabGen.current) return;
@@ -215,6 +237,10 @@ export function AppShell() {
             if (ind) ind.style.transition = '';
             swiped.current = true;
             tabAnim.current = false;
+            // Pastikan pane & navbar selaras ke target akhir.
+            setPanes(allMainPanes(to));
+            setDisplayTab(to);
+            displayTabRef.current = to;
             nav.go(tab);
           }, SNAP_MS + 20);
         });

@@ -5,12 +5,17 @@
 #stage{
   position:relative;
   overflow:hidden;
+  /* Minimal setinggi area konten viewport supaya halaman pendek (Notes)
+     tidak meninggalkan lubang transparan di bawah yang kelihatan hitam
+     saat digeser ke tab lain. */
+  min-height:calc(100dvh - 140px);
 }
-/* Jangan isi background hitam di panel — itu yang bikin kotak hitam nutupin UI. */
 .pslot{
   position:relative;
   min-height:100%;
-  background:transparent;
+  /* Solid bg = area kosong halaman pendek tidak tembus / kebawa ke tab lain. */
+  background:var(--bg,#000);
+  overflow:hidden;
 }
 body.prof .pslot{background:transparent}
 .pslot.out{position:absolute;left:0;right:0;pointer-events:none}
@@ -18,7 +23,6 @@ body.prof .pslot{background:transparent}
 .pslot.enter-l{animation:slInL .55s var(--ease) both}
 .pslot.exit-l{animation:slOutL .55s var(--ease) both}
 .pslot.exit-r{animation:slOutR .55s var(--ease) both}
-/* Gap 0: panel saling tempel, tidak ada celah hitam antar halaman. */
 @keyframes slInR{from{transform:translateX(100%)}to{transform:none}}
 @keyframes slInL{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes slOutL{from{transform:none}to{transform:translateX(-100%)}}
@@ -47,16 +51,24 @@ input.field:focus-visible{
 .top .avatar{transition:width .28s var(--ease),margin .28s var(--ease),opacity .2s var(--ease),transform .28s var(--ease)}
 .top .avatar.hd-off{width:0;min-width:0;margin-left:-8px;opacity:0;transform:scale(.5);pointer-events:none;overflow:hidden;border-width:0}
 
-/* ---------- panel tetangga (klik tab / cache) ---------- */
+/* ---------- panel tetangga (cache tab) ----------
+   Saat TIDAK swipe: peek disembunyikan total → folder Notes tidak bocor ke Mood/Reminders.
+   Saat swipe: ditampilkan, mengisi penuh stage, overflow dipotong. */
 .pslot.peek{
   position:absolute;
-  left:0;right:0;top:0;
+  inset:0;
   pointer-events:none;
   will-change:transform;
+  overflow:hidden;
+  visibility:hidden;
+}
+#stage.swiping .pslot.peek{
+  visibility:visible;
 }
 .pslot.peek.l{transform:translateX(-100%)}
 .pslot.peek.r{transform:translateX(100%)}
-#stage.swiping .pslot.peek.l,#stage.swiping .pslot.peek.r{transform:none}
+#stage.swiping .pslot.peek.l,
+#stage.swiping .pslot.peek.r{transform:none}
 
 .overlay.hold .scrim{opacity:1}
 
@@ -89,14 +101,12 @@ input.field:focus-visible{
   transition:transform .42s var(--ease);
 }
 
-/* Soften dockfade: kurangi solid hitam di bawah supaya tidak seperti kotak nutupin UI. */
+/* dockfade: soft, bukan solid box */
 .dockfade{
-  background:linear-gradient(to top,rgba(0,0,0,.75) 0%,rgba(0,0,0,.35) 40%,rgba(0,0,0,0) 100%);
+  background:linear-gradient(to top,rgba(0,0,0,.7) 0%,rgba(0,0,0,.25) 45%,rgba(0,0,0,0) 100%);
 }
 
-/* ---------- stagger masuk halaman (rise) ----------
-   Hanya opacity + translateY (tanpa scale) supaya tidak bentrok dengan
-   transition:transform var(--spring) pada :active (card, rem, nc, dll). */
+/* ---------- stagger masuk halaman (rise) ---------- */
 .intro .card,
 .intro .rem,
 .intro .nc,
