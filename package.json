@@ -1,5 +1,5 @@
 {
-  "name": "habitgrid",
+  "name": "mindme",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,7 +9,8 @@
     "preview": "vite preview --host",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "extract": "node scripts/extract-mockup.mjs"
   },
   "dependencies": {
     "dexie": "^4.0.10",

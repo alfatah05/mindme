@@ -1,10 +1,10 @@
-# Habitgrid — Dokumentasi Build
+# MindMe — Dokumentasi Build
 
 Dokumen ini menjelaskan stack, keputusan arsitektur, isi tiap folder dan file, pemetaan dari mockup ke kode, dan hal-hal yang wajib dipertahankan. Dibaca bersama:
 
-- `docs/reference/Habitgrid.html` — mockup. **Sumber kebenaran visual dan perilaku.**
-- `docs/reference/Habitgrid-spec.md` — spec. **Sumber kebenaran aturan data dan edge case.**
-- `PROMPTS.md` — prompt bertahap (Stage 0–13).
+- `docs/reference/MindMe.html` — mockup. **Sumber kebenaran visual dan perilaku.**
+- `docs/reference/MindMe-spec.md` — spec. **Sumber kebenaran aturan data dan edge case.**
+- `PROMPTS.md` — prompt bertahap (Stage 0–13) untuk **AI chat** (AI hanya menulis kode; kamu yang menyalin file, menjalankan perintah, dan melapor error). `docs/API.md` dipakai sebagai ingatan antar stage.
 
 Kalau ada konflik: UI dan perilaku → mockup menang. Aturan data, rumus, edge case → spec menang.
 
@@ -21,7 +21,8 @@ Kalau ada konflik: UI dan perilaku → mockup menang. Aturan data, rumus, edge c
 
 Mockup ditulis dengan string HTML + CSS global. Cara paling aman supaya hasilnya identik:
 
-- **CSS disalin verbatim** dari mockup ke `src/styles/*.css` (dipecah per area, nilai dan urutan tidak diubah, nama class dipertahankan: `.card`, `.chk`, `.tile`, `.sheet`, dst).
+- **CSS diekstrak otomatis dan verbatim** oleh `scripts/extract-mockup.mjs` (`npm run extract`) ke `src/styles/mockup.css` (satu file, urutan cascade asli utuh). Tidak ada yang mengetik ulang CSS, jadi tidak ada risiko salah salin. Nama class dipertahankan: `.card`, `.chk`, `.tile`, `.sheet`, dst. Blok `<style>` pertama di mockup adalah wrapper viewer (reset `html`/`body` terang + padding safe-area) dan dipisah ke `mockup-host.css` yang **tidak diimpor**.
+- **Ikon (objek `P`) juga diekstrak otomatis** ke `src/components/iconPaths.ts` (39 ikon).
 - **Struktur DOM dan nama class** pada komponen React dibuat sama dengan HTML yang dihasilkan fungsi `*HTML()` di mockup (atribut `style`, `aria-*`, urutan anak, ikon SVG).
 - Karena itu **tidak memakai Tailwind, CSS Modules, atau UI library**. Itu sengaja: semuanya akan mengubah hasil render atau menambah risiko selisih.
 - Path SVG ikon (objek `P` di mockup) disalin verbatim ke `iconPaths.ts`. Perhatikan: beberapa angka di mockup tertulis seperti `2.800`, biarkan apa adanya.
@@ -58,7 +59,7 @@ Yang **sengaja tidak dipakai**: Tailwind, UI kit, framer-motion, library chart, 
 7. **Hari ini** lewat hook `useToday` (ganti hari tengah malam + saat `visibilitychange`), meniru mockup yang merender ulang saat tab kembali aktif.
 8. **Satu pintu platform.** Haptic, notifikasi, share, clipboard lewat `src/platform/*` dengan fallback web.
 9. **Data awal**: pada instalasi pertama, DB diisi data contoh persis seperti mockup (`seed.ts`), karena mockup yang disepakati menampilkan data tersebut. Fitur "Reset to sample data" tetap ada (spec §5.8 menyarankan menggantinya di produk akhir; ikuti mockup sekarang, tandai sebagai TODO di `docs`).
-10. **Migrasi lama**: jika ada `localStorage['habitgrid.v1']` (dari mockup), diimpor ke Dexie sekali.
+10. **Migrasi lama**: jika ada `localStorage['habitgrid.v1']` (dari mockup), diimpor ke Dexie sekali. Nama key `habitgrid.v1` sengaja tidak diganti: itu nama lama di mockup dan dibutuhkan untuk membaca data lama.
 
 ### Catatan perbaikan spec yang diterapkan atau ditunda
 
@@ -70,7 +71,7 @@ Yang **sengaja tidak dipakai**: Tailwind, UI kit, framer-motion, library chart, 
 ## 4. Struktur folder
 
 ```
-habitgrid/
+mindme/
 ├─ BUILD.md                  dokumen ini
 ├─ PROMPTS.md                prompt bertahap untuk AI
 ├─ README.md                 ringkasan singkat
@@ -80,7 +81,7 @@ habitgrid/
 ├─ capacitor.config.ts       konfigurasi Capacitor (dipakai Stage 12)
 ├─ index.html                shell HTML, meta PWA/iOS, viewport-fit=cover
 ├─ .nvmrc / .gitignore / .prettierrc
-├─ docs/reference/           Habitgrid.html + Habitgrid-spec.md (taruh manual)
+├─ docs/reference/           MindMe.html + MindMe-spec.md (taruh manual)
 ├─ public/
 │  ├─ icons/                 icon PWA (192, 512, maskable, apple-touch)
 │  └─ fonts/                 Inter .woff2 self-host
@@ -106,8 +107,17 @@ habitgrid/
 | `AppShell.tsx` | `.app > main.scroller#main > #stage`, TabBar, dockfade, Toast, layer sheet dan menu; mengatur class `body.nodock` dan `body.prof` (meniru `paintProfile()`). |
 | `routes.ts` | Konstanta path dan helper `go()`, `back()`, penyimpanan `from`. |
 
-#### `src/styles/` (CSS verbatim dari mockup, dipecah)
-`fonts.css`, `tokens.css`, `base.css`, `habits.css`, `analyze.css`, `recap.css`, `sheet.css`, `notes.css`, `mood.css`, `reminders.css`, `profile.css`, `settings.css`, `overlays.css`, `motion.css`. Semua diimpor di `main.tsx` dengan urutan yang sama seperti urutan CSS di mockup (urutan memengaruhi cascade). `motion.css` memuat seluruh `@keyframes` dan blok `prefers-reduced-motion`.
+#### `src/styles/`
+| File | Isi |
+|---|---|
+| `fonts.css` | `@font-face` Inter self-host (ditulis di Stage 1). |
+| `mockup.css` | **Seluruh CSS mockup, verbatim, hasil ekstraksi otomatis.** Berisi token `:root`, semua komponen, `@keyframes`, dan `prefers-reduced-motion`. Jangan diedit; jangan ditambah CSS baru kecuali terpaksa. |
+| `mockup-host.css` | Wrapper viewer dari mockup. **Tidak diimpor.** Hanya arsip. |
+
+`main.tsx` mengimpor `fonts.css` lalu `mockup.css`.
+
+#### `scripts/`
+`extract-mockup.mjs`: membaca `docs/reference/MindMe.html`, menulis `mockup.css`, `mockup-host.css`, dan `iconPaths.ts`. Jalankan ulang (`npm run extract`) bila mockup berubah.
 
 #### `src/domain/` (murni, dites)
 | File | Isi (nama fungsi sama dengan mockup bila ada) |
@@ -127,7 +137,7 @@ habitgrid/
 | File | Isi |
 |---|---|
 | `schema.ts` | Tipe record Dexie. |
-| `db.ts` | `class HabitgridDB extends Dexie`, `version(1).stores({ ... })` (lihat §6). |
+| `db.ts` | `class MindMeDB extends Dexie`, `version(1).stores({ ... })` (lihat §6). |
 | `seed.ts` | `mulberry`, `seed`, `extras` identik dengan mockup (RNG deterministik) agar data contoh sama. |
 | `migrateLegacy.ts` | Impor `localStorage['habitgrid.v1']` dan JSON ekspor. |
 | `bootstrap.ts` | Dijalankan sebelum render pertama: DB kosong → seed, atau migrasi lama. |

@@ -12,8 +12,8 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: ['icons/*.png', 'fonts/*.woff2'],
       manifest: {
-        name: 'Habitgrid',
-        short_name: 'Habitgrid',
+        name: 'MindMe',
+        short_name: 'MindMe',
         description: 'Personal habit tracker with heatmaps, notes, mood and reminders.',
         theme_color: '#000000',
         background_color: '#000000',

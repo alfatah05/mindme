@@ -1,4 +1,4 @@
-# Habitgrid
+# MindMe
 
 Habit tracker pribadi bergaya iOS. Vite + React + TypeScript, offline-first (IndexedDB), PWA, siap Capacitor.
 
