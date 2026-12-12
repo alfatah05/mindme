@@ -27,15 +27,18 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: |
-          npm install --no-audit --no-fund
-          npm install -D @capacitor/cli@^9.2.0 --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Build web assets
         run: npm run build
 
       - name: Sync Capacitor (Android)
-        run: npx cap sync android
+        run: |
+          echo "node $(node -v)"
+          ls -la android | head
+          ls -la dist | head
+          npx --yes @capacitor/cli@9.2.0 --version
+          npx --yes @capacitor/cli@9.2.0 sync android
 
       - name: Setup Java
         uses: actions/setup-java@v4
