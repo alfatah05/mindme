@@ -122,7 +122,6 @@ export function AppShell() {
     setPeeks((prev) => {
       // Pertahankan key yang sama bila indeks tab sama → tidak me-remount
       if (prev.length === next.length && prev.every((p, i) => p.tab === next[i].tab && p.key === next[i].key)) {
-        // update top saja bila perlu
         if (prev.every((p, i) => p.top === next[i].top)) return prev;
         return next.map((n, i) => ({ ...n, key: prev[i].key }));
       }
@@ -130,13 +129,7 @@ export function AppShell() {
     });
   }, [tabIdx, pathname, slots.length]);
 
-  // Header mengikuti slot aktif; selama geser mengikuti tab terdekat (lewat 50%).
-  const activeHeader = nearRef.current >= 0
-    ? peeks.find((p) => p.tab === nearRef.current)?.key ?? cur.key
-    : cur.key;
-  if (headerSlot !== activeHeader && nearRef.current >= 0) {
-    // hanya update dari jalur geser; setState di render dihindari dengan ref + effect
-  }
+  // Header default ke slot aktif; selama geser diganti lewat onNear.
   useLayoutEffect(() => {
     setHeaderSlot(cur.key);
   }, [cur.key]);
@@ -175,7 +168,6 @@ export function AppShell() {
     cancel: () => {
       nearRef.current = -1;
       setHeaderSlot(curKeyRef.current);
-      // tetangga tetap di-preload (effect di atas akan menyesuaikan)
     },
     onNear: (i) => {
       if (i < 0) {
