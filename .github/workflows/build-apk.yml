@@ -27,7 +27,9 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --no-audit --no-fund
+          npm install -D @capacitor/cli@^9.2.0 --no-audit --no-fund
 
       - name: Build web assets
         run: npm run build
