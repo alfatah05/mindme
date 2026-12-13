@@ -1,6 +1,6 @@
 // Seluruh data: baca dalam bentuk mockup (objek S), ekspor/impor JSON, reset, hapus semua habit.
 import { db } from '../db/db';
-import type { DbRecords, FolderRecord, HabitRecord, LogRecord, MoodRecord, NoteRecord } from '../db/schema';
+import type { DbRecords, FolderRecord, HabitRecord, LogRecord, Meta, MoodRecord, NoteRecord } from '../db/schema';
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '../db/schema';
 import { fresh, writeAppData } from '../db/seed';
 import { fillLegacy, type LegacyData } from '../db/migrateLegacy';
@@ -126,6 +126,25 @@ export async function importJSON(text: string): Promise<void> {
 /** "Reset to sample data": S = fresh() (habit, note, mood, reminder, folder, settings) dan profil dikosongkan. */
 export async function resetToSample(now: Date = new Date()): Promise<void> {
   await writeAppData(db, fresh(now), now.getTime());
+}
+
+/**
+ * "Reset all data": kosongkan habit + log, note, folder, mood, dan reminder.
+ * Profil dan settings dipertahankan. meta.seededAt dijaga supaya bootstrap tidak mengisi data contoh lagi
+ * saat app dibuka ulang. Jadwal notifikasi native disegarkan (reminder sudah kosong).
+ */
+export async function resetAllData(now: Date = new Date()): Promise<void> {
+  await db.transaction('rw', db.allTables, async () => {
+    await Promise.all([db.habits.clear(), db.logs.clear(), db.notes.clear(), db.folders.clear(), db.mood.clear(), db.reminders.clear()]);
+    const m = await db.singletons.get('meta');
+    const value: Meta = m && m.key === 'meta' ? m.value : {};
+    await db.singletons.put({ key: 'meta', value: { ...value, seededAt: value.seededAt ?? now.getTime() } });
+  });
+  void import('../platform/notifications')
+    .then((mod) => mod.rescheduleAll())
+    .catch(() => {
+      /* web */
+    });
 }
 
 /** "Delete all habits": hanya habit dan lognya. Note, mood, reminder, settings, profil tetap. */

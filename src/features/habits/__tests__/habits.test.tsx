@@ -127,7 +127,8 @@ describe('Habits page', () => {
       await db.habits.clear();
     });
     await until(() => !!$('.empty'));
-    expect($('.empty')!.innerHTML).toBe('No habits yet.<br>Tap Add to create your first one.');
+    expect($('.empty .es-t')!.textContent).toBe('Start your first habit');
+    expect($('.empty .es-btn')!.textContent).toBe('New habit');
   });
 });
 

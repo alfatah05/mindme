@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, type MouseEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TopBar, TopButton } from '../../components/TopBar';
 import { Sheet } from '../../components/Sheet';
+import { EmptyState } from '../../components/EmptyState';
 import { useUi, randomColor, type FolderDraft } from '../../store/uiStore';
 import { toast } from '../../store/toastStore';
 import { useAppData } from '../../hooks/useAppData';
@@ -114,11 +115,14 @@ export function NotesPage() {
     ) : null;
     if (!ns.length && !row)
       body = (
-        <div className="empty">
-          Nothing here yet.
-          <br />
-          Tap Add to write a note.
-        </div>
+        <EmptyState
+          icon="note"
+          color="#FFC61A"
+          title={fid ? 'This folder is empty' : 'Your notes live here'}
+          text={fid ? 'Write a note and it will be saved in this folder.' : 'Jot down ideas, plans or thoughts. Organize them into folders whenever you like.'}
+          action="Write a note"
+          onAction={newNote}
+        />
       );
     else
       body = (

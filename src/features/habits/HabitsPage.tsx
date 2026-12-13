@@ -14,6 +14,7 @@ import { tk } from '../../domain/dates';
 import { sortHabits } from '../../domain/habitSort';
 import { TopBar, TopButton } from '../../components/TopBar';
 import { Sheet } from '../../components/Sheet';
+import { EmptyState } from '../../components/EmptyState';
 import * as habitRepo from '../../repo/habitRepo';
 import { useAppData } from '../../hooks/useAppData';
 import { useToday } from '../../hooks/useToday';
@@ -193,11 +194,14 @@ export function HabitsPage() {
   if (habits) {
     if (!habits.length)
       body = (
-        <div className="empty">
-          No habits yet.
-          <br />
-          Tap Add to create your first one.
-        </div>
+        <EmptyState
+          icon="grid"
+          color="#7BE05A"
+          title="Start your first habit"
+          text="Pick something small, check in every day and watch your streak grow."
+          action="New habit"
+          onAction={openAdd}
+        />
       );
     else {
       const list = sortHabits(habits, sort, day, today);

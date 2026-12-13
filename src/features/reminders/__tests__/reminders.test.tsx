@@ -139,6 +139,7 @@ describe('Reminders', () => {
       await db.reminders.clear();
     });
     await until(() => !!$a('.empty'));
-    expect($a('.empty')!.innerHTML).toBe('No reminders yet.<br>Tap Add to create one.');
+    expect($a('.empty .es-t')!.textContent).toBe('Nothing to remember yet');
+    expect($a('.empty .es-btn')!.textContent).toBe('New reminder');
   });
 });

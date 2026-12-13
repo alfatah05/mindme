@@ -217,6 +217,7 @@ export function useSwipeTabs(o: SwipeTabsOptions): void {
 export function resetStage(st: HTMLElement | null): void {
   if (!st) return;
   st.classList.remove('swiping');
+  st.style.minHeight = '';
   st.style.transition = '';
   st.style.transform = '';
   st.style.willChange = '';

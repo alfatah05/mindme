@@ -12,7 +12,7 @@ import { useNav } from '../../app/routes';
 import { useAppData } from '../../hooks/useAppData';
 import { copy } from '../../platform/clipboard';
 import * as settingsRepo from '../../repo/settingsRepo';
-import { deleteAllHabits, exportJSON, resetToSample } from '../../repo/dataRepo';
+import { deleteAllHabits, exportJSON, resetAllData, resetToSample } from '../../repo/dataRepo';
 import type { Settings } from '../../domain/types';
 import { usePageIntro } from '../../app/pageIntro';
 
@@ -129,6 +129,28 @@ export function MorePage() {
               {(armed) => (
                 <span style={{ color: 'var(--danger)' }}>
                   {armed ? <b>Tap again to delete everything</b> : 'Delete all habits'}
+                </span>
+              )}
+            </ConfirmButton>
+            <ConfirmButton
+              className="set"
+              data-a="erase"
+              confirmKey="erase"
+              onConfirm={async () => {
+                await resetAllData();
+                setSeq((x) => x + 1);
+                toast('All data reset');
+              }}
+            >
+              {(armed) => (
+                <span style={{ color: 'var(--danger)' }}>
+                  {armed ? (
+                    <b>Tap again to erase all data</b>
+                  ) : (
+                    <>
+                      Reset all data<small>Erase habits, notes, mood and reminders</small>
+                    </>
+                  )}
                 </span>
               )}
             </ConfirmButton>

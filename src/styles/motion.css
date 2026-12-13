@@ -135,3 +135,11 @@ input.field:focus-visible{
   from{opacity:0;transform:translateY(14px)}
   to{opacity:1;transform:none}
 }
+
+/* ---------- empty state (Habits, Notes, Reminders) ---------- */
+.empty.es{margin:44px 0 0;display:flex;flex-direction:column;align-items:center;padding:0 12px}
+.es-ico{--c:#8E8E93;width:84px;height:84px;border-radius:28px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,#0b0b0c)}
+.es-t{margin:20px 0 0;font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#fff}
+.es-p{margin:8px 0 0;max-width:280px;font-size:15px;line-height:1.45;color:var(--muted)}
+.es-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;margin-top:24px;padding:0 24px;border-radius:999px;background:var(--surface);color:#fff;font-size:16px;font-weight:600;transition:transform .45s var(--spring)}
+.es-btn:active{transform:scale(.95)}

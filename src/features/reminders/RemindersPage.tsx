@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TopBar, TopButton } from '../../components/TopBar';
 import { Sheet } from '../../components/Sheet';
+import { EmptyState } from '../../components/EmptyState';
 import { useUi, randomColor, type ReminderDraft } from '../../store/uiStore';
 import { toast } from '../../store/toastStore';
 import { useAppData } from '../../hooks/useAppData';
@@ -114,11 +115,14 @@ export function RemindersPage() {
         {sec('Routines', g.routines)}
         {sec('Passed', g.passed)}
         {data.rem.length ? null : (
-          <div className="empty" style={{ margin: '30px 0' }}>
-            No reminders yet.
-            <br />
-            Tap Add to create one.
-          </div>
+          <EmptyState
+            icon="bell"
+            color="#5FA8C8"
+            title="Nothing to remember yet"
+            text="Add one-time events or daily routines and never miss what matters."
+            action="New reminder"
+            onAction={() => openReminderSheet()}
+          />
         )}
         <p className="foot">Prototype · reminders are saved but do not send notifications yet</p>
       </>

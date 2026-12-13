@@ -206,6 +206,16 @@ export function AppShell() {
           const w = st.offsetWidth + PAGE_GAP;
           st.classList.add('swiping');
 
+          // Stage meng-clip (overflow:hidden) dan tingginya = halaman asal. Bila halaman asal pendek dan
+          // tujuan lebih tinggi, bagian bawah tujuan terpotong (tampak kotak hitam diam) sampai animasi
+          // selesai. Naikkan tinggi stage ke halaman tertinggi dari kedua halaman selama animasi.
+          let hMax = st.offsetHeight;
+          st.querySelectorAll<HTMLElement>(':scope > .pslot[data-tab]').forEach((el) => {
+            const ti = Number(el.dataset.tab);
+            if (ti === from || ti === to) hMax = Math.max(hMax, el.scrollHeight);
+          });
+          st.style.minHeight = hMax + 'px';
+
           st.querySelectorAll<HTMLElement>(':scope > .pslot[data-tab]').forEach((el) => {
             const ti = Number(el.dataset.tab);
             if (Number.isNaN(ti)) return;

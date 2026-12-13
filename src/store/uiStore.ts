@@ -67,7 +67,7 @@ export interface MenuState {
   seq: number;
 }
 
-export type ConfirmKey = 'del' | 'rdel' | 'reset' | 'wipe' | null;
+export type ConfirmKey = 'del' | 'rdel' | 'reset' | 'wipe' | 'erase' | null;
 
 export interface UiState {
   /** true hanya sampai halaman pertama selesai dirender (animasi intro stagger) */
