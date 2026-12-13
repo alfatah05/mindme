@@ -15,7 +15,7 @@ import { setHapticsEnabled } from '../platform/haptics';
 import { streak } from '../domain/metrics';
 import { HeaderBar } from '../components/HeaderBar';
 import { SlotContext } from '../store/headerStore';
-import { canAnimate, mainIndex } from './motion';
+import { canAnimate, mainIndex, scrollToTopAnimated } from './motion';
 import { PAGE_GAP, resetStage } from './useSwipeTabs';
 
 /** Slot halaman di #stage. */
@@ -52,6 +52,8 @@ const allMainPanes = (active: number): TabPane[] =>
   }));
 
 const SNAP_MS = 380;
+/** Durasi gulir-ke-atas setelah geser tab selesai (ms). */
+const SCROLL_MS = 420;
 
 function setTx(el: HTMLElement | null, x: number | null, transition = '') {
   if (!el) return;
@@ -76,6 +78,9 @@ export function AppShell() {
   const tabTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabHdrTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabGen = useRef(0);
+  /** Pembatal animasi gulir-ke-atas yang berjalan bersama geser tab. */
+  const scrollCancel = useRef<(() => void) | null>(null);
+  useEffect(() => () => scrollCancel.current?.(), []);
   /** Indeks tab yang ditampilkan di navbar (segera, tanpa nunggu route). */
   const [displayTab, setDisplayTab] = useState(() => Math.max(0, mainIndex(routeInfo(pathname))));
   /** Ref mirror supaya onTab selalu baca nilai terbaru (hindari stale closure saat spam-klik). */
@@ -148,6 +153,8 @@ export function AppShell() {
       if (to < 0) return;
 
       // Batalkan animasi/timer sebelumnya.
+      scrollCancel.current?.();
+      scrollCancel.current = null;
       if (tabTimer.current) {
         clearTimeout(tabTimer.current);
         tabTimer.current = null;
@@ -241,10 +248,7 @@ export function AppShell() {
             setHeaderSlot(targetKey);
           }, Math.round(SNAP_MS * 0.25));
 
-          tabTimer.current = setTimeout(() => {
-            if (gen !== tabGen.current) return;
-            tabTimer.current = null;
-            if (ind) ind.style.transition = '';
+          const commit = () => {
             swiped.current = true;
             tabAnim.current = false;
             // Pastikan pane & navbar selaras ke target akhir.
@@ -252,6 +256,27 @@ export function AppShell() {
             setDisplayTab(to);
             displayTabRef.current = to;
             nav.go(tab);
+          };
+
+          // Urutan: geser panel dulu; bila halaman asal sedang digulir ke bawah, setelah geser selesai baru
+          // posisi gulir meluncur ke atas (kurva sama), lalu route dipindah. Sebelumnya scroll melompat instan.
+          tabTimer.current = setTimeout(() => {
+            if (gen !== tabGen.current) return;
+            tabTimer.current = null;
+            if (ind) ind.style.transition = '';
+            const mainEl = document.getElementById('main');
+            if (mainEl && mainEl.scrollTop > 0) {
+              scrollCancel.current = scrollToTopAnimated(mainEl, SCROLL_MS);
+              tabTimer.current = setTimeout(() => {
+                if (gen !== tabGen.current) return;
+                tabTimer.current = null;
+                scrollCancel.current?.();
+                scrollCancel.current = null;
+                commit();
+              }, SCROLL_MS + 20);
+              return;
+            }
+            commit();
           }, SNAP_MS + 20);
         });
       });

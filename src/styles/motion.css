@@ -48,8 +48,8 @@ input.field:focus-visible{
 .apill.hd-p.off{padding:0;margin-right:-8px;opacity:0;pointer-events:none}
 .hd-pi{display:flex;align-items:center;flex:none;gap:inherit}
 
-.top .avatar{transition:width .28s var(--ease),margin .28s var(--ease),opacity .2s var(--ease),transform .28s var(--ease)}
-.top .avatar.hd-off{width:0;min-width:0;margin-left:-8px;opacity:0;transform:scale(.5);pointer-events:none;overflow:hidden;border-width:0}
+.tr .avatar{transition:width .28s var(--ease),margin .28s var(--ease),opacity .2s var(--ease),transform .28s var(--ease)}
+.tr .avatar.hd-off{width:0;min-width:0;margin-left:-8px;opacity:0;transform:scale(.5);pointer-events:none;overflow:hidden;border-width:0}
 
 /* ---------- panel tetangga (cache tab) ----------
    Saat TIDAK swipe: peek disembunyikan total → folder Notes tidak bocor ke Mood/Reminders.
@@ -143,3 +143,55 @@ input.field:focus-visible{
 .es-p{margin:8px 0 0;max-width:280px;font-size:15px;line-height:1.45;color:var(--muted)}
 .es-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;margin-top:24px;padding:0 24px;border-radius:999px;background:var(--surface);color:#fff;font-size:16px;font-weight:600;transition:transform .45s var(--spring)}
 .es-btn:active{transform:scale(.95)}
+
+/* ---------- pengingat mood (overlay kartu mood) ---------- */
+.mr-overlay{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
+.mr-scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);opacity:0;transition:opacity .45s var(--ease)}
+.mr-wrap{position:relative;width:100%;max-width:440px;max-height:100%;overflow-y:auto;scrollbar-width:none;
+  opacity:0;transform:translateY(28px) scale(.96);transition:transform .55s var(--ease),opacity .45s var(--ease)}
+.mr-wrap::-webkit-scrollbar{display:none}
+.mr-overlay.open .mr-scrim{opacity:1}
+.mr-overlay.open .mr-wrap{opacity:1;transform:none}
+.mr-card{position:relative;padding-top:20px}
+.mr-card .mr-x{position:absolute;top:12px;right:12px;z-index:1;background:rgba(255,255,255,.1);transition:opacity .25s var(--ease),transform .45s var(--ease)}
+.mr-overlay.done .mr-card .mr-x{opacity:0;transform:scale(.6);pointer-events:none}
+.mr-hi{font-size:13px;font-weight:600;color:var(--muted);padding:0 44px}
+.mr-t{margin:4px 0 0;padding:0 44px;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#fff}
+.mr-p{margin:8px auto 16px;max-width:290px;font-size:14px;line-height:1.45;color:var(--muted)}
+/* Bagian yang memendek mulus: baris grid 1fr -> 0fr (tombol dulu, sisanya menyusul). */
+.mr-col{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .7s var(--ease) .05s,opacity .3s var(--ease)}
+.mr-in{min-height:0;overflow:hidden}
+.mr-col.bleed{margin:0 -16px}
+.mr-col.bleed .dial{width:100%;margin:6px 0 10px}
+.mr-overlay.done .mr-col:not(.grow){grid-template-rows:0fr;opacity:0;pointer-events:none}
+.mr-overlay.done .mr-col.bleed{transition-delay:.1s,0s}
+/* Kalimat penutup: justru muncul setelah selesai. */
+.mr-col.grow{grid-template-rows:0fr;opacity:0;transition:grid-template-rows .7s var(--ease) .1s,opacity .5s var(--ease) .3s}
+.mr-overlay.done .mr-col.grow{grid-template-rows:1fr;opacity:1}
+.mr-msg{margin:8px auto 6px;max-width:280px;font-size:16px;font-weight:500;line-height:1.45;color:rgba(255,255,255,.88)}
+
+/* ---------- header: avatar + pill aksi menempel, judul ikut scroll, pill judul turun saat judul keluar ---------- */
+.hbar{position:sticky;top:0;z-index:5;height:0;margin:0 -16px;pointer-events:none}
+/* fade tipis di atas, cerminan .dockfade di belakang navbar bawah */
+.hbar::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(96px + env(safe-area-inset-top,0px));
+  background:linear-gradient(to bottom,rgba(0,0,0,.7) 0%,rgba(0,0,0,.25) 45%,rgba(0,0,0,0) 100%);opacity:0;transition:opacity .25s var(--ease)}
+.hbar.sc::before{opacity:1}
+body.prof .hbar::before{display:none}
+.hbar-in{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 20px 12px}
+.hbar .tr{pointer-events:auto}
+/* baris judul tetap di aliran halaman (ikut scroll), di atas gradien header; ruang kanan dicadangkan untuk kontrol */
+.top{z-index:6;background:transparent;padding-right:calc(20px + var(--trw,0px));pointer-events:none}
+.top .hd-tw{min-height:44px;align-items:center}
+.top .tl{pointer-events:auto;transition:opacity .3s var(--ease) .2s}
+.top.pill-on .tl{opacity:0;pointer-events:none;transition:opacity .12s var(--ease)}
+.tpill{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;height:44px;padding:0 18px;border-radius:999px;background:var(--glass);
+  color:#fff;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;pointer-events:none;
+  opacity:0;visibility:hidden;transform:translateY(calc(-100% - 16px - env(safe-area-inset-top,0px)));
+  transition:transform .5s var(--ease),opacity .3s var(--ease),visibility 0s linear .5s}
+.tpill.btn{padding:0 18px 0 14px}
+.tpill.on{opacity:1;visibility:visible;transform:none;transition:transform .55s var(--ease),opacity .35s var(--ease),visibility 0s}
+.tpill.btn.on{pointer-events:auto}
+.tpill.btn:active{transform:scale(.94)}
+.tpill-t{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;animation:tpIn .3s var(--ease) both}
+@keyframes tpIn{from{opacity:0;transform:translateY(4px)}}
