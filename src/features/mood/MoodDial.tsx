@@ -11,7 +11,7 @@ export interface MoodDialHandle {
   paint: (x: number) => void;
   /** glide(to) mockup (dijepit 1..5) */
   glide: (to: number) => void;
-  /** Hentikan glide dan snap ke level terdekat. */
+  /** Hentikan glide dan snap ke level terdekat (untuk Continue). */
   stop: () => void;
 }
 
@@ -46,22 +46,30 @@ export const MoodDial = forwardRef<MoodDialHandle, MoodDialProps>(function MoodD
   const fns = useRef({ getX, setX });
   fns.current = { getX, setX };
 
-  const stop = () => {
+  const cancelGlide = () => {
     cancelAnimationFrame(raf.current);
     raf.current = 0;
-    // Snap segera agar Continue / Clear tidak menunggu sisa animasi 380ms.
+  };
+
+  /** Dipakai Continue: hentikan animasi + snap ke mood terdekat. */
+  const stop = () => {
+    cancelGlide();
     const v = Math.round(fns.current.getX());
     fns.current.setX(v);
   };
+
   const glide = (to: number) => {
-    stop();
+    cancelGlide();
     to = Math.max(1, Math.min(5, to));
     if (reduced()) {
       fns.current.setX(to);
       return;
     }
     const from = fns.current.getX();
-    if (from === to) return;
+    if (Math.abs(from - to) < 0.001) {
+      fns.current.setX(to);
+      return;
+    }
     let t0: number | null = null;
     const step = (ts: number) => {
       if (t0 === null) t0 = ts;
@@ -77,7 +85,7 @@ export const MoodDial = forwardRef<MoodDialHandle, MoodDialProps>(function MoodD
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
   const down = (e: PointerEvent<SVGSVGElement>) => {
-    stop();
+    cancelGlide();
     drag.current = { x: e.clientX, v: fns.current.getX(), lx: e.clientX, lt: e.timeStamp, s: 0 };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
