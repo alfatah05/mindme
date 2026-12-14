@@ -167,7 +167,7 @@ export function RemindersPage() {
             onAction={() => openReminderSheet()}
           />
         )}
-        <p className="foot">Prototype · reminders are saved but do not send notifications yet</p>
+        <p className="foot">Notifications fire on the installed app (Android/iOS). Browser preview does not send them.</p>
       </>
     );
   }
