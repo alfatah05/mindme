@@ -80,7 +80,7 @@ export function nextRem(rem: Reminder[], set: Settings, now: Date): NextRem | nu
 /** "Next · {title} · in {cd}" atau "No upcoming reminders". */
 export function remSub(rem: Reminder[], set: Settings, now: Date): string {
   const b = nextRem(rem, set, now);
-  return b ? 'Next \u00b7 ' + b.title + ' \u00b7 in ' + fmtCD(b.at.getTime() - now.getTime()) : 'No upcoming reminders';
+  return b ? 'Next \u00b7 ' + b.title + ' · in ' + fmtCD(b.at.getTime() - now.getTime()) : 'No upcoming reminders';
 }
 
 /** Tombol Done bertahan selama ini setelah waktu reminder; lewat dari itu = Missed. */
@@ -141,6 +141,27 @@ export function openOccurrence(r: RoutineReminder, now: Date): Date | null {
     return at;
   }
   return null;
+}
+
+/**
+ * Reminder dalam jendela konfirmasi 1 jam (tombol Done terbuka).
+ * Warna dari kejadian paling baru (untuk dot di ikon navbar).
+ */
+export function pendingConfirm(rem: Reminder[], now: Date): { color: string; at: Date } | null {
+  let best: { color: string; at: Date } | null = null;
+  for (const r of rem) {
+    if (isEvent(r)) {
+      if (eventPhase(r, now) !== 'confirm') continue;
+      const at = atOf(r, now);
+      if (!at) continue;
+      if (!best || at.getTime() > best.at.getTime()) best = { color: r.color, at };
+    } else {
+      const at = openOccurrence(r, now);
+      if (!at) continue;
+      if (!best || at.getTime() > best.at.getTime()) best = { color: r.color, at };
+    }
+  }
+  return best;
 }
 
 export interface PassedItem {
