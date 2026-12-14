@@ -16,7 +16,8 @@ export function attachBackButton(get: () => BackHandlers): () => void {
   let disposed = false;
   void (async () => {
     try {
-      const { App } = await import('@capacitor/app');
+      // @vite-ignore: paket native; di web tidak dipakai. Vite tetap scan dynamic import tanpa ini.
+      const { App } = await import(/* @vite-ignore */ '@capacitor/app');
       const h = await App.addListener('backButton', () => {
         const b = get();
         if (b.closeOverlay()) return;
