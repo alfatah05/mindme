@@ -1,31 +1,49 @@
-/* Animasi tambahan di luar mockup (permintaan UI): geser halaman antar 4 tab utama dan header ala iOS.
-   Kurva sama dengan tab bar/sheet: var(--ease). Reduced motion dimatikan global oleh mockup.css. */
+/* Animasi tambahan di luar mockup (permintaan UI). */
 
-/* ---------- scrollbar: sembunyikan di seluruh app ---------- */
-html,body,.scroller,.app,main{
-  scrollbar-width:none;
-  -ms-overflow-style:none;
+/* ---------- scrollbar: sembunyikan di PWA + WebView native ---------- */
+html, body {
+  height: 100%;
+  overflow: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-html::-webkit-scrollbar,body::-webkit-scrollbar,
-.scroller::-webkit-scrollbar,.app::-webkit-scrollbar,main::-webkit-scrollbar{
-  display:none;
-  width:0;
-  height:0;
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+.app, main.scroller, .scroller, .mr-wrap, .overlay .sheet, .page {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.app::-webkit-scrollbar,
+main.scroller::-webkit-scrollbar,
+.scroller::-webkit-scrollbar,
+.mr-wrap::-webkit-scrollbar,
+.overlay .sheet::-webkit-scrollbar,
+.page::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+/* WebView Android kadang mengabaikan width:0 — paksa overlay track kosong */
+main.scroller {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ---------- geser halaman ---------- */
 #stage{
   position:relative;
   overflow:hidden;
-  /* Minimal setinggi area konten viewport supaya halaman pendek (Notes)
-     tidak meninggalkan lubang transparan di bawah yang kelihatan hitam
-     saat digeser ke tab lain. */
   min-height:calc(100dvh - 140px);
 }
 .pslot{
   position:relative;
   min-height:100%;
-  /* Solid bg = area kosong halaman pendek tidak tembus / kebawa ke tab lain. */
   background:var(--bg,#000);
   overflow:hidden;
 }
@@ -52,7 +70,7 @@ input.field:focus-visible{
 .hd-g .ttl{margin:0;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.1;white-space:nowrap}
 .hd-g .tback{display:inline-flex;align-items:center;height:44px;padding:0 18px 0 14px;gap:6px;border-radius:999px;background:var(--glass)}
 @keyframes hdIn{from{opacity:0;transform:translateX(calc(var(--dx,1) * 18px))}}
-@keyframes hdOut{to{opacity:0;transform:translateX(calc(var(--dx,1) * -18px))}}
+@keyframes hdOut{to{opacity:0;transform:translateX(calc(var(--dx,1) * -28px))}}
 
 /* ---------- pill aksi + avatar ---------- */
 .apill.hd-p{position:relative;overflow:hidden;justify-content:flex-end;box-sizing:border-box;
@@ -63,9 +81,7 @@ input.field:focus-visible{
 .tr .avatar{transition:width .28s var(--ease),margin .28s var(--ease),opacity .2s var(--ease),transform .28s var(--ease)}
 .tr .avatar.hd-off{width:0;min-width:0;margin-left:-8px;opacity:0;transform:scale(.5);pointer-events:none;overflow:hidden;border-width:0}
 
-/* ---------- panel tetangga (cache tab) ----------
-   Saat TIDAK swipe: peek disembunyikan total → folder Notes tidak bocor ke Mood/Reminders.
-   Saat swipe: ditampilkan, mengisi penuh stage, overflow dipotong. */
+/* ---------- panel tetangga (cache tab) ---------- */
 .pslot.peek{
   position:absolute;
   inset:0;
@@ -74,9 +90,7 @@ input.field:focus-visible{
   overflow:hidden;
   visibility:hidden;
 }
-#stage.swiping .pslot.peek{
-  visibility:visible;
-}
+#stage.swiping .pslot.peek{visibility:visible}
 .pslot.peek.l{transform:translateX(-100%)}
 .pslot.peek.r{transform:translateX(100%)}
 #stage.swiping .pslot.peek.l,
@@ -112,7 +126,6 @@ input.field:focus-visible{
   border-radius:50%;
   transition:transform .42s var(--ease);
 }
-/* Dot konfirmasi 1 jam di ikon Reminders */
 .tab-ico{
   position:relative;
   display:inline-flex;
@@ -130,7 +143,6 @@ input.field:focus-visible{
   pointer-events:none;
 }
 
-/* dockfade: soft, bukan solid box */
 .dockfade{
   background:linear-gradient(to top,rgba(0,0,0,.7) 0%,rgba(0,0,0,.25) 45%,rgba(0,0,0,0) 100%);
 }
@@ -165,7 +177,7 @@ input.field:focus-visible{
   to{opacity:1;transform:none}
 }
 
-/* ---------- empty state (Habits, Notes, Reminders) ---------- */
+/* ---------- empty state ---------- */
 .empty.es{margin:44px 0 0;display:flex;flex-direction:column;align-items:center;padding:0 12px}
 .es-ico{--c:#8E8E93;width:84px;height:84px;border-radius:28px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,#0b0b0c)}
 .es-t{margin:20px 0 0;font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#fff}
@@ -173,35 +185,83 @@ input.field:focus-visible{
 .es-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;margin-top:24px;padding:0 24px;border-radius:999px;background:var(--surface);color:#fff;font-size:16px;font-weight:600;transition:transform .45s var(--spring)}
 .es-btn:active{transform:scale(.95)}
 
-/* ---------- pengingat mood (overlay kartu mood) ---------- */
+/* ---------- welcome + mood overlay ---------- */
 .mr-overlay{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
 .mr-scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);opacity:0;transition:opacity .45s var(--ease)}
 .mr-wrap{position:relative;width:100%;max-width:440px;max-height:100%;overflow-y:auto;scrollbar-width:none;
   opacity:0;transform:translateY(28px) scale(.96);transition:transform .55s var(--ease),opacity .45s var(--ease)}
-.mr-wrap::-webkit-scrollbar{display:none}
+.mr-wrap::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 .mr-overlay.open .mr-scrim{opacity:1}
 .mr-overlay.open .mr-wrap{opacity:1;transform:none}
-.mr-card{position:relative;padding-top:20px}
-.mr-card .mr-x{position:absolute;top:12px;right:12px;z-index:1;background:rgba(255,255,255,.1);transition:opacity .25s var(--ease),transform .45s var(--ease)}
+.mr-card{position:relative;padding-top:20px;transition:padding .55s var(--ease)}
+.mr-card .mr-x{position:absolute;top:12px;right:12px;z-index:1;background:rgba(255,255,255,.1);transition:opacity .35s var(--ease),transform .5s var(--ease)}
 .mr-overlay.done .mr-card .mr-x{opacity:0;transform:scale(.6);pointer-events:none}
 .mr-hi{font-size:13px;font-weight:600;color:var(--muted);padding:0 44px}
 .mr-t{margin:4px 0 0;padding:0 44px;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#fff}
 .mr-p{margin:8px auto 16px;max-width:290px;font-size:14px;line-height:1.45;color:var(--muted)}
-/* Bagian yang memendek mulus: baris grid 1fr -> 0fr (tombol dulu, sisanya menyusul). */
-.mr-col{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .7s var(--ease) .05s,opacity .3s var(--ease)}
+
+/* Collaps Continue → kartu kecil: lebih lambat & staggered */
+.mr-col{
+  display:grid;
+  grid-template-rows:1fr;
+  opacity:1;
+  transition:
+    grid-template-rows .75s var(--ease),
+    opacity .45s var(--ease),
+    margin .55s var(--ease);
+}
 .mr-in{min-height:0;overflow:hidden}
 .mr-col.bleed{margin:0 -16px}
 .mr-col.bleed .dial{width:100%;margin:6px 0 10px}
-.mr-overlay.done .mr-col:not(.grow){grid-template-rows:0fr;opacity:0;pointer-events:none}
-.mr-overlay.done .mr-col.bleed{transition-delay:.1s,0s}
-/* Kalimat penutup: justru muncul setelah selesai. */
-.mr-col.grow{grid-template-rows:0fr;opacity:0;transition:grid-template-rows .7s var(--ease) .1s,opacity .5s var(--ease) .3s}
+.mr-overlay.done .mr-col:not(.grow){
+  grid-template-rows:0fr;
+  opacity:0;
+  pointer-events:none;
+  margin-top:0;
+  margin-bottom:0;
+}
+.mr-overlay.done .mr-col.bleed{transition-delay:.08s,0s,0s}
+.mr-overlay.done .mr-card{padding-top:28px;padding-bottom:8px}
+.mr-col.grow{
+  grid-template-rows:0fr;
+  opacity:0;
+  transition:
+    grid-template-rows .8s var(--ease) .15s,
+    opacity .55s var(--ease) .28s;
+}
 .mr-overlay.done .mr-col.grow{grid-template-rows:1fr;opacity:1}
 .mr-msg{margin:8px auto 6px;max-width:280px;font-size:16px;font-weight:500;line-height:1.45;color:rgba(255,255,255,.88)}
 
-/* ---------- header: avatar + pill aksi menempel, judul ikut scroll, pill judul turun saat judul keluar ---------- */
+/* Wajah + nama tetap, sedikit mengecil saat done */
+.mr-overlay.done .mr-card .mface{
+  transition:transform .7s var(--ease);
+  transform:scale(.92);
+}
+.mr-overlay.done .mr-card .mname{
+  transition:margin .55s var(--ease);
+}
+
+/* Onboarding cards */
+.mr-onboard{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  padding:28px 20px 22px;
+  transition:opacity .4s var(--ease),transform .4s var(--ease);
+}
+.mr-onboard.out{opacity:0;transform:translateX(-18px)}
+.mr-onboard.in{opacity:1;transform:none}
+.mr-onboard .mr-t{padding:0 12px}
+.mr-onboard .mgo{margin-top:18px;width:100%;max-width:280px}
+.mr-onboard .mgo:disabled{opacity:.4;pointer-events:none}
+.mr-onboard .field{margin-top:6px;text-align:left}
+.mr-emoji{font-size:40px;line-height:1;margin-bottom:8px}
+.mr-avatar-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 0 16px}
+.mr-photo-btn{margin:0}
+
+/* ---------- header sticky ---------- */
 .hbar{position:sticky;top:0;z-index:5;height:0;margin:0 -16px;pointer-events:none}
-/* fade tipis di atas, cerminan .dockfade di belakang navbar bawah */
 .hbar::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(96px + env(safe-area-inset-top,0px));
   background:linear-gradient(to bottom,rgba(0,0,0,.7) 0%,rgba(0,0,0,.25) 45%,rgba(0,0,0,0) 100%);opacity:0;transition:opacity .25s var(--ease)}
 .hbar.sc::before{opacity:1}
@@ -209,7 +269,6 @@ body.prof .hbar::before{display:none}
 .hbar-in{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:calc(12px + env(safe-area-inset-top,0px)) 20px 12px}
 .hbar .tr{pointer-events:auto}
-/* baris judul tetap di aliran halaman (ikut scroll), di atas gradien header; ruang kanan dicadangkan untuk kontrol */
 .top{z-index:6;background:transparent;padding-right:calc(20px + var(--trw,0px));pointer-events:none}
 .top .hd-tw{min-height:44px;align-items:center}
 .top .tl{pointer-events:auto;transition:opacity .3s var(--ease) .2s}
