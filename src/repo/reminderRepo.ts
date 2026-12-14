@@ -7,12 +7,15 @@ import { newId } from './ids';
 
 export type ReminderInput = (Omit<Extract<Reminder, { kind: 'event' }>, 'id'> | Omit<Extract<Reminder, { kind: 'routine' }>, 'id'>) & { id?: string };
 
+/** Jadwal ulang setelah commit IndexedDB selesai (microtask + frame) supaya data baru terbaca. */
 function bumpNotifications(): void {
-  void import('../platform/notifications')
-    .then((m) => m.rescheduleAll())
-    .catch(() => {
-      /* web / plugin belum siap */
-    });
+  window.setTimeout(() => {
+    void import('../platform/notifications')
+      .then((m) => m.rescheduleAll())
+      .catch(() => {
+        /* web / plugin belum siap */
+      });
+  }, 80);
 }
 
 export function list(): Promise<Reminder[]> {
@@ -55,7 +58,6 @@ export async function toggle(id: string): Promise<boolean | undefined> {
 
 /**
  * Tandai Done. Event: simpan waktu konfirmasi. Routine: catat kemunculan `atMs` (tanggalnya jadi kunci).
- * Tombol Done hanya muncul dalam jendela 1 jam; pembatasan itu ada di UI/domain, bukan di sini.
  */
 export async function markDone(id: string, atMs: number, now: number = Date.now()): Promise<void> {
   await db.transaction('rw', db.reminders, async () => {
