@@ -1,15 +1,11 @@
-// Pengingat mood harian: bila hari ini belum memilih mood, beberapa saat setelah app dibuka muncul overlay berisi
-// kartu mood (salinan kartu .mp di halaman Mood) + tombol X di pojok kanan atas.
-// - Sekali per kali app dibuka (flag modul), tertunda SHOW_DELAY agar tidak mengagetkan. Tutup dengan X / Escape;
-//   ketuk area gelap TIDAK menutup, dan halaman di belakangnya tidak bisa disentuh selama overlay ada.
-// - Fase: off → pre (terpasang, masih tertutup) → open → [done] → leave → off.
-//   Continue: tombol, judul, pill, dial dan X memudar + kartu memendek (grid-template-rows) hingga tersisa wajah + nama
-//   mood + satu kalimat acak sesuai mood; setelah DONE_MS overlay menutup sendiri dengan animasi keluar.
-// - Posisi dial memakai ref lokal (bukan ui.mx); saat disimpan ui.mx diset ke pilihan agar kartu di halaman Mood selaras.
-// - Kurva dan durasi mengikuti Sheet: scrim opacity .45s, kartu transform .55s, var(--ease).
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+// Onboarding + pengingat mood harian.
+// - Nama kosong/default → 3 kartu welcome (sambut → nama+foto → sapaan), lalu kartu mood.
+// - Nama sudah diisi, mood hari ini belum → langsung kartu mood.
+// - Continue di mood: stop dial (snap) lalu animasi collaps mulus ke kartu kecil + kalimat.
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../components/Icon';
+import { Avatar } from '../../components/Avatar';
 import { useAppData } from '../../hooks/useAppData';
 import { useToday } from '../../hooks/useToday';
 import { useEscape } from '../../hooks/useEscape';
@@ -20,21 +16,22 @@ import { mix } from '../../domain/mood';
 import { pickMoodMessage } from '../../domain/moodMessages';
 import { tk } from '../../domain/dates';
 import * as moodRepo from '../../repo/moodRepo';
+import * as profileRepo from '../../repo/profileRepo';
+import { cropPhoto } from '../profile/EditProfilePage';
 import { MoodFace, type MoodFaceHandle } from './MoodFace';
 import { MoodDial, type MoodDialHandle } from './MoodDial';
 import { chooseMood, moodDate } from './MoodPage';
 
-/** Sudah diputuskan untuk sesi (kali app dibuka) ini? Setelah true, overlay tidak muncul lagi sampai reload. */
+/** Sudah diputuskan untuk sesi ini? */
 let decided = false;
 
-/** Jeda sebelum overlay muncul sejak data siap (ms). */
-const SHOW_DELAY = 1500;
-/** Lama kartu kecil (wajah + kalimat) tampil sebelum menutup sendiri (ms). */
-const DONE_MS = 3400;
-/** Waktu keluar sebelum elemen dibuang (ms); lebih panjang dari transisi terlama (.55s) agar tidak terpotong. */
-const LEAVE_MS = 620;
+const SHOW_DELAY = 900;
+const DONE_MS = 3600;
+const LEAVE_MS = 700;
+const STEP_MS = 420;
 
 type Phase = 'off' | 'pre' | 'open' | 'leave';
+type Step = 'welcome' | 'profile' | 'hello' | 'mood';
 
 function greeting(h: number): string {
   if (h < 5) return 'Still up?';
@@ -43,7 +40,26 @@ function greeting(h: number): string {
   return 'Good evening';
 }
 
-/** Bagian yang bisa memendek mulus (grid-template-rows 1fr→0fr). grow = kebalikannya: muncul saat selesai. */
+function helloLine(name: string, h: number): { title: string; body: string } {
+  const n = name.trim() || 'there';
+  if (h < 12) {
+    return {
+      title: 'Nice to meet you, ' + n,
+      body: 'MindMe is your quiet corner for habits, notes, and how you feel — one small step at a time.',
+    };
+  }
+  if (h < 18) {
+    return {
+      title: 'Hey ' + n + ', you are in',
+      body: 'Track what matters, notice your mood, and keep the streak going without the noise.',
+    };
+  }
+  return {
+    title: 'Welcome aboard, ' + n,
+    body: 'When the day winds down, this is a soft place to check in — habits done, feelings noted.',
+  };
+}
+
 function Col({ grow, bleed, children }: { grow?: boolean; bleed?: boolean; children: ReactNode }) {
   return (
     <div className={'mr-col' + (grow ? ' grow' : '') + (bleed ? ' bleed' : '')}>
@@ -58,24 +74,40 @@ export function MoodReminder() {
   const key = tk(today);
 
   const [phase, setPhase] = useState<Phase>('off');
+  const [step, setStep] = useState<Step>('mood');
+  const [stepIn, setStepIn] = useState(true);
   const [chosen, setChosen] = useState(false);
   const [msg, setMsg] = useState('');
+  const [nameDraft, setNameDraft] = useState('');
+  const [imgDraft, setImgDraft] = useState('');
+  const [savedName, setSavedName] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  // Putuskan sekali setelah data siap: belum ada mood hari ini → tampilkan setelah jeda. Tanpa cleanup timer
-  // (StrictMode memasang ulang efek; state komponen tetap ada).
+  // Putuskan alur sekali setelah data siap.
   useEffect(() => {
     if (decided || !data) return;
     decided = true;
-    if (data.mood[key]) return;
+    const needsWelcome = !(data.profile.name || '').trim();
+    const needsMood = !data.mood[key];
+    if (!needsWelcome && !needsMood) return;
     setTimeout(() => {
-      // Pengguna mungkin sudah memilih mood sendiri selama jeda.
-      void moodRepo.get(key).then((m) => {
-        if (!m) setPhase('pre');
-      });
+      void (async () => {
+        if (needsWelcome) {
+          setStep('welcome');
+          setNameDraft('');
+          setImgDraft('');
+          setPhase('pre');
+          return;
+        }
+        const m = await moodRepo.get(key);
+        if (!m) {
+          setStep('mood');
+          setPhase('pre');
+        }
+      })();
     }, SHOW_DELAY);
   }, [data, key]);
 
-  // pre → open setelah dua frame (elemen sempat tergambar tertutup, lalu transisi berjalan).
   useEffect(() => {
     if (phase !== 'pre') return;
     let r2 = 0;
@@ -88,27 +120,65 @@ export function MoodReminder() {
     };
   }, [phase]);
 
-  // leave → off setelah animasi keluar selesai.
   useEffect(() => {
     if (phase !== 'leave') return;
     const t = setTimeout(() => setPhase('off'), LEAVE_MS);
     return () => clearTimeout(t);
   }, [phase]);
 
-  // Setelah Continue: tutup sendiri setelah kalimat sempat dibaca.
   useEffect(() => {
     if (!chosen) return;
     const t = setTimeout(() => setPhase((p) => (p === 'open' ? 'leave' : p)), DONE_MS);
     return () => clearTimeout(t);
   }, [chosen]);
 
-  const close = () => setPhase((p) => (p === 'open' ? 'leave' : p));
-  useEscape(close, phase === 'open');
+  const close = () => {
+    if (step !== 'mood') return; // onboarding wajib selesai
+    setPhase((p) => (p === 'open' ? 'leave' : p));
+  };
+  useEscape(close, phase === 'open' && step === 'mood');
 
-  // ---- kartu mood (salinan MoodPage, state lokal) ----
+  const goStep = (next: Step) => {
+    setStepIn(false);
+    window.setTimeout(() => {
+      setStep(next);
+      setStepIn(true);
+    }, STEP_MS);
+  };
+
+  const onWelcomeNext = () => goStep('profile');
+
+  const onProfileNext = () => {
+    const n = nameDraft.trim();
+    if (!n) return;
+    void profileRepo.update({ name: n.slice(0, 28), img: imgDraft || '' }).then(() => {
+      setSavedName(n.slice(0, 28));
+      goStep('hello');
+    });
+  };
+
+  const onHelloNext = () => {
+    void moodRepo.get(key).then((m) => {
+      if (m) setPhase('leave');
+      else goStep('mood');
+    });
+  };
+
+  const onPickPhoto = () => fileRef.current?.click();
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      setImgDraft(await cropPhoto(f));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // ---- kartu mood ----
   const card = useRef<HTMLDivElement>(null);
   const face = useRef<MoodFaceHandle>(null);
-  const name = useRef<HTMLDivElement>(null);
+  const nameEl = useRef<HTMLDivElement>(null);
   const dial = useRef<MoodDialHandle>(null);
   const x = useRef(3);
 
@@ -118,7 +188,7 @@ export function MoodReminder() {
     const v = Math.round(x.current);
     c.style.setProperty('--c', mix(x.current));
     face.current?.paint(x.current);
-    if (name.current) name.current.textContent = MN[v - 1];
+    if (nameEl.current) nameEl.current.textContent = MN[v - 1];
     dial.current?.paint(x.current);
   };
   const getX = () => x.current;
@@ -131,58 +201,134 @@ export function MoodReminder() {
 
   const mounted = phase !== 'off';
   useLayoutEffect(() => {
-    if (mounted) paint();
-  }, [mounted]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (mounted && step === 'mood') paint();
+  }, [mounted, step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onGo = () => {
-    if (chosen) return;
-    dial.current?.stop();
+    if (chosen || step !== 'mood') return;
+    dial.current?.stop(); // snap segera, tidak tunggu animasi
     const gv = Math.round(x.current);
     x.current = gv;
     paint();
     setMsg(pickMoodMessage(gv));
-    setChosen(true);
+    // satu frame supaya layout mood ter-paint, lalu collaps
+    requestAnimationFrame(() => setChosen(true));
     useUi.setState({ mx: gv });
     void chooseMood(key, gv);
   };
 
-  // Jam di pill dibaca sekali.
   const [now] = useState(() => new Date());
-
   if (!mounted) return null;
-  const cls = 'mr-overlay' + (phase === 'open' ? ' open' : '') + (chosen ? ' done' : '');
+
+  const cls =
+    'mr-overlay' +
+    (phase === 'open' ? ' open' : '') +
+    (chosen ? ' done' : '') +
+    (step !== 'mood' ? ' onboarding' : '');
+
+  const hi = helloLine(savedName || nameDraft, now.getHours());
+
   return createPortal(
     <div className={cls} role="presentation">
       <div className="mr-scrim"></div>
       <div className="mr-wrap" role="dialog" aria-modal="true" aria-labelledby="mr-title">
-        <div className="mp mr-card" ref={card} style={{ ['--c' as string]: mix(3) }}>
-          <button className="gbtn round mr-x" aria-label="Close" tabIndex={chosen ? -1 : 0} onClick={close}>
-            <Icon name="close" size={20} strokeWidth={2.2} />
-          </button>
-          <Col>
-            <div className="mr-hi">{greeting(now.getHours())}</div>
-            <h3 className="mr-t" id="mr-title">
-              How are you feeling today?
-            </h3>
-            <p className="mr-p">Take a moment to check in with yourself. It only takes a few seconds.</p>
-          </Col>
-          <Col>
-            <div className="mdate">{moodDate(now)}</div>
-          </Col>
-          <MoodFace ref={face} pop={false} />
-          <div className="mname" aria-live="polite" ref={name}></div>
-          <Col grow>
-            <p className="mr-msg">{msg}</p>
-          </Col>
-          <Col bleed>
-            <MoodDial ref={dial} getX={getX} setX={setX} />
-          </Col>
-          <Col>
-            <button className="mgo" tabIndex={chosen ? -1 : 0} onClick={onGo}>
-              Continue
+        {step !== 'mood' ? (
+          <div className={'mp mr-card mr-onboard' + (stepIn ? ' in' : ' out')} key={step}>
+            {step === 'welcome' && (
+              <>
+                <div className="mr-emoji" aria-hidden="true">
+                  ✨
+                </div>
+                <h3 className="mr-t" id="mr-title">
+                  Welcome to MindMe
+                </h3>
+                <p className="mr-p">
+                  A calm place for your habits, notes, and daily mood — built to stay with you offline, on your
+                  phone.
+                </p>
+                <button className="mgo" onClick={onWelcomeNext}>
+                  Get started
+                </button>
+              </>
+            )}
+            {step === 'profile' && (
+              <>
+                <h3 className="mr-t" id="mr-title">
+                  Make it yours
+                </h3>
+                <p className="mr-p">A name is enough. Photo is optional — you can change both later.</p>
+                <div className="mr-avatar-wrap">
+                  <Avatar big img={imgDraft} name={nameDraft} aria-label="Add photo" onClick={onPickPhoto} />
+                  <input type="file" accept="image/*" hidden ref={fileRef} onChange={onFile} />
+                  <button type="button" className="gbtn mr-photo-btn" onClick={onPickPhoto}>
+                    {imgDraft ? 'Change photo' : 'Add photo'}
+                  </button>
+                </div>
+                <div className="lbl" style={{ textAlign: 'left', width: '100%' }}>
+                  Your name
+                </div>
+                <input
+                  className="field"
+                  maxLength={28}
+                  placeholder="What should we call you?"
+                  value={nameDraft}
+                  autoComplete="name"
+                  autoFocus
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') onProfileNext();
+                  }}
+                />
+                <button className="mgo" disabled={!nameDraft.trim()} onClick={onProfileNext}>
+                  Continue
+                </button>
+              </>
+            )}
+            {step === 'hello' && (
+              <>
+                <div className="mr-emoji" aria-hidden="true">
+                  🌿
+                </div>
+                <h3 className="mr-t" id="mr-title">
+                  {hi.title}
+                </h3>
+                <p className="mr-p">{hi.body}</p>
+                <button className="mgo" onClick={onHelloNext}>
+                  Let's begin
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="mp mr-card" ref={card} style={{ ['--c' as string]: mix(3) }}>
+            <button className="gbtn round mr-x" aria-label="Close" tabIndex={chosen ? -1 : 0} onClick={close}>
+              <Icon name="close" size={20} strokeWidth={2.2} />
             </button>
-          </Col>
-        </div>
+            <Col>
+              <div className="mr-hi">{greeting(now.getHours())}</div>
+              <h3 className="mr-t" id="mr-title">
+                How are you feeling today?
+              </h3>
+              <p className="mr-p">Take a moment to check in with yourself. It only takes a few seconds.</p>
+            </Col>
+            <Col>
+              <div className="mdate">{moodDate(now)}</div>
+            </Col>
+            <MoodFace ref={face} pop={false} />
+            <div className="mname" aria-live="polite" ref={nameEl}></div>
+            <Col grow>
+              <p className="mr-msg">{msg}</p>
+            </Col>
+            <Col bleed>
+              <MoodDial ref={dial} getX={getX} setX={setX} />
+            </Col>
+            <Col>
+              <button className="mgo" tabIndex={chosen ? -1 : 0} onClick={onGo}>
+                Continue
+              </button>
+            </Col>
+          </div>
+        )}
       </div>
     </div>,
     document.body,
