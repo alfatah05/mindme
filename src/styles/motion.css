@@ -70,7 +70,7 @@ input.field:focus-visible{
 .hd-g .ttl{margin:0;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.1;white-space:nowrap}
 .hd-g .tback{display:inline-flex;align-items:center;height:44px;padding:0 18px 0 14px;gap:6px;border-radius:999px;background:var(--glass)}
 @keyframes hdIn{from{opacity:0;transform:translateX(calc(var(--dx,1) * 18px))}}
-@keyframes hdOut{to{opacity:0;transform:translateX(calc(var(--dx,1) * -28px))}}
+@keyframes hdOut{to{opacity:0;transform:translateX(calc(var(--dx,1) * -18px))}}
 
 /* ---------- pill aksi + avatar ---------- */
 .apill.hd-p{position:relative;overflow:hidden;justify-content:flex-end;box-sizing:border-box;
