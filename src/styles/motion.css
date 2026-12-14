@@ -1,6 +1,18 @@
 /* Animasi tambahan di luar mockup (permintaan UI): geser halaman antar 4 tab utama dan header ala iOS.
    Kurva sama dengan tab bar/sheet: var(--ease). Reduced motion dimatikan global oleh mockup.css. */
 
+/* ---------- scrollbar: sembunyikan di seluruh app ---------- */
+html,body,.scroller,.app,main{
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+}
+html::-webkit-scrollbar,body::-webkit-scrollbar,
+.scroller::-webkit-scrollbar,.app::-webkit-scrollbar,main::-webkit-scrollbar{
+  display:none;
+  width:0;
+  height:0;
+}
+
 /* ---------- geser halaman ---------- */
 #stage{
   position:relative;
@@ -99,6 +111,23 @@ input.field:focus-visible{
   width:44px;
   border-radius:50%;
   transition:transform .42s var(--ease);
+}
+/* Dot konfirmasi 1 jam di ikon Reminders */
+.tab-ico{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.tab-dot{
+  position:absolute;
+  top:-1px;
+  right:-3px;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  box-shadow:0 0 0 2px var(--surface,#1c1c1e);
+  pointer-events:none;
 }
 
 /* dockfade: soft, bukan solid box */
