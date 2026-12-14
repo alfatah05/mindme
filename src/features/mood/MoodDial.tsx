@@ -2,7 +2,7 @@
 // Interaksi persis mockup: pointerdown (setPointerCapture, hentikan glide), geser 90 px per level,
 // lepas → glide ke level terdekat dengan momentum (kecepatan × 0,8; diabaikan bila jeda > 80 ms),
 // glide 380 ms ease-out cubic; prefers-reduced-motion → langsung. Panah kiri/bawah −1, kanan/atas +1.
-// Posisi disimpan di luar React (getX/setX); setX menggambar ulang secara imperatif.
+// stop() memaksa snap ke bilangan bulat supaya tombol Continue bisa diklik di tengah animasi.
 import { forwardRef, useEffect, useImperativeHandle, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { dialTicks, mix } from '../../domain/mood';
 import { MN } from '../../domain/constants';
@@ -11,7 +11,7 @@ export interface MoodDialHandle {
   paint: (x: number) => void;
   /** glide(to) mockup (dijepit 1..5) */
   glide: (to: number) => void;
-  /** cancelAnimationFrame(raf) */
+  /** Hentikan glide dan snap ke level terdekat. */
   stop: () => void;
 }
 
@@ -46,7 +46,13 @@ export const MoodDial = forwardRef<MoodDialHandle, MoodDialProps>(function MoodD
   const fns = useRef({ getX, setX });
   fns.current = { getX, setX };
 
-  const stop = () => cancelAnimationFrame(raf.current);
+  const stop = () => {
+    cancelAnimationFrame(raf.current);
+    raf.current = 0;
+    // Snap segera agar Continue / Clear tidak menunggu sisa animasi 380ms.
+    const v = Math.round(fns.current.getX());
+    fns.current.setX(v);
+  };
   const glide = (to: number) => {
     stop();
     to = Math.max(1, Math.min(5, to));
@@ -55,12 +61,14 @@ export const MoodDial = forwardRef<MoodDialHandle, MoodDialProps>(function MoodD
       return;
     }
     const from = fns.current.getX();
+    if (from === to) return;
     let t0: number | null = null;
     const step = (ts: number) => {
       if (t0 === null) t0 = ts;
       const q = Math.min(1, (ts - t0) / 380);
       fns.current.setX(from + (to - from) * (1 - Math.pow(1 - q, 3)));
       if (q < 1) raf.current = requestAnimationFrame(step);
+      else fns.current.setX(to);
     };
     raf.current = requestAnimationFrame(step);
   };
@@ -91,6 +99,11 @@ export const MoodDial = forwardRef<MoodDialHandle, MoodDialProps>(function MoodD
     if (!g) return;
     const s = e.timeStamp - g.lt > 80 ? 0 : g.s;
     drag.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* sudah dilepas */
+    }
     glide(Math.round(fns.current.getX() - s * 0.8));
   };
   const key = (e: KeyboardEvent<SVGSVGElement>) => {
