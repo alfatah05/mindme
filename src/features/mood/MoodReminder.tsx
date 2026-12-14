@@ -1,7 +1,7 @@
 // Onboarding + pengingat mood harian.
-// - Nama kosong/default → 3 kartu welcome (sambut → nama+foto → sapaan), lalu kartu mood.
+// - Nama kosong / placeholder → 3 kartu welcome (sambut → nama+foto → sapaan), lalu kartu mood.
+// - "My habits" di Profile hanya label tampilan saat nama kosong — BUKAN nama profil.
 // - Nama sudah diisi, mood hari ini belum → langsung kartu mood.
-// - Continue di mood: stop dial (snap) lalu animasi collaps mulus ke kartu kecil + kalimat.
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../components/Icon';
@@ -22,9 +22,6 @@ import { MoodFace, type MoodFaceHandle } from './MoodFace';
 import { MoodDial, type MoodDialHandle } from './MoodDial';
 import { chooseMood, moodDate } from './MoodPage';
 
-/** Sudah diputuskan untuk sesi ini? */
-let decided = false;
-
 const SHOW_DELAY = 900;
 const DONE_MS = 3600;
 const LEAVE_MS = 700;
@@ -32,6 +29,12 @@ const STEP_MS = 420;
 
 type Phase = 'off' | 'pre' | 'open' | 'leave';
 type Step = 'welcome' | 'profile' | 'hello' | 'mood';
+
+/** Nama dianggap belum di-set (label Profile "My habits" bukan nama). */
+export function isUnsetName(name: string | undefined | null): boolean {
+  const n = (name || '').trim().toLowerCase();
+  return !n || n === 'my habits' || n === 'my habit';
+}
 
 function greeting(h: number): string {
   if (h < 5) return 'Still up?';
@@ -81,32 +84,40 @@ export function MoodReminder() {
   const [nameDraft, setNameDraft] = useState('');
   const [imgDraft, setImgDraft] = useState('');
   const [savedName, setSavedName] = useState('');
+  /** Sudah menawarkan overlay di sesi ini (state, aman untuk StrictMode). */
+  const [offered, setOffered] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Putuskan alur sekali setelah data siap.
+  // Nama kosong → welcome. Nama ada + belum mood hari ini → mood. StrictMode: cleanup batalkan timer.
   useEffect(() => {
-    if (decided || !data) return;
-    decided = true;
-    const needsWelcome = !(data.profile.name || '').trim();
+    if (!data || offered || phase !== 'off') return;
+    const needsWelcome = isUnsetName(data.profile.name);
     const needsMood = !data.mood[key];
     if (!needsWelcome && !needsMood) return;
-    setTimeout(() => {
-      void (async () => {
-        if (needsWelcome) {
-          setStep('welcome');
-          setNameDraft('');
-          setImgDraft('');
-          setPhase('pre');
-          return;
-        }
-        const m = await moodRepo.get(key);
-        if (!m) {
-          setStep('mood');
-          setPhase('pre');
-        }
-      })();
+
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      if (cancelled) return;
+      setOffered(true);
+      if (needsWelcome) {
+        setStep('welcome');
+        setNameDraft('');
+        setImgDraft('');
+        setPhase('pre');
+        return;
+      }
+      void moodRepo.get(key).then((m) => {
+        if (cancelled || m) return;
+        setStep('mood');
+        setPhase('pre');
+      });
     }, SHOW_DELAY);
-  }, [data, key]);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [data, key, offered, phase]);
 
   useEffect(() => {
     if (phase !== 'pre') return;
@@ -133,7 +144,7 @@ export function MoodReminder() {
   }, [chosen]);
 
   const close = () => {
-    if (step !== 'mood') return; // onboarding wajib selesai
+    if (step !== 'mood') return;
     setPhase((p) => (p === 'open' ? 'leave' : p));
   };
   useEscape(close, phase === 'open' && step === 'mood');
@@ -150,7 +161,7 @@ export function MoodReminder() {
 
   const onProfileNext = () => {
     const n = nameDraft.trim();
-    if (!n) return;
+    if (!n || isUnsetName(n)) return;
     void profileRepo.update({ name: n.slice(0, 28), img: imgDraft || '' }).then(() => {
       setSavedName(n.slice(0, 28));
       goStep('hello');
@@ -175,7 +186,6 @@ export function MoodReminder() {
     }
   };
 
-  // ---- kartu mood ----
   const card = useRef<HTMLDivElement>(null);
   const face = useRef<MoodFaceHandle>(null);
   const nameEl = useRef<HTMLDivElement>(null);
@@ -206,12 +216,11 @@ export function MoodReminder() {
 
   const onGo = () => {
     if (chosen || step !== 'mood') return;
-    dial.current?.stop(); // snap segera, tidak tunggu animasi
+    dial.current?.stop();
     const gv = Math.round(x.current);
     x.current = gv;
     paint();
     setMsg(pickMoodMessage(gv));
-    // satu frame supaya layout mood ter-paint, lalu collaps
     requestAnimationFrame(() => setChosen(true));
     useUi.setState({ mx: gv });
     void chooseMood(key, gv);
@@ -279,7 +288,7 @@ export function MoodReminder() {
                     if (e.key === 'Enter') onProfileNext();
                   }}
                 />
-                <button className="mgo" disabled={!nameDraft.trim()} onClick={onProfileNext}>
+                <button className="mgo" disabled={!nameDraft.trim() || isUnsetName(nameDraft)} onClick={onProfileNext}>
                   Continue
                 </button>
               </>
