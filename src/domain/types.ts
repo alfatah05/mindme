@@ -56,6 +56,8 @@ export interface EventReminder extends ReminderBase {
   kind: 'event';
   /** 'YYYY-MM-DD' */
   date: string;
+  /** ms epoch saat ditandai Done. Kosong = belum dikonfirmasi. */
+  doneAt?: number;
 }
 
 export interface RoutineReminder extends ReminderBase {
@@ -65,6 +67,10 @@ export interface RoutineReminder extends ReminderBase {
   days: number[];
   /** Tanggal 1–31 (dipakai freq monthly). */
   dom: number;
+  /** ms epoch awal pelacakan. Kemunculan sebelum ini tidak dihitung Missed. */
+  since?: number;
+  /** Kemunculan yang sudah dikonfirmasi: 'YYYY-MM-DD' → ms epoch saat ditandai Done. */
+  done?: Record<DayKey, number>;
 }
 
 export type Reminder = EventReminder | RoutineReminder;

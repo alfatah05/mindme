@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Habit, MoodMap } from '../types';
+import type { Habit, MoodMap, Reminder } from '../types';
 import { addD, tk } from '../dates';
-import { LV, recapColor, recapLevel, recapSummaryText, recapYear } from '../recap';
+import { LV, recapColor, recapLevel, recapSummaryText, recapYear, reminderRecapYear } from '../recap';
 import { dialTicks, mix, moodOf, moodRecapYear, mouthPath } from '../mood';
 
 const T0 = new Date(2026, 0, 10); // 10 Jan 2026
@@ -86,5 +86,33 @@ describe('mood', () => {
     expect(r.counts).toEqual([0, 0, 0, 2, 1]);
     expect(r.rows.map((x) => x.pct)).toEqual([33, 67, 0, 0, 0]);
     expect(moodRecapYear({}, 2026, T0)).toMatchObject({ n: 0, avgColor: '#8E8E93', avgName: null });
+  });
+});
+
+describe('reminderRecapYear', () => {
+  const now = new Date(2026, 11, 12, 10, 0);
+  const base = { color: '#fff', on: true };
+  const rem: Reminder[] = [
+    { ...base, id: 'e1', kind: 'event', title: 'A', date: '2026-12-10', time: '09:00', doneAt: +new Date(2026, 11, 10, 9, 5) }, // Done
+    { ...base, id: 'e2', kind: 'event', title: 'B', date: '2026-12-11', time: '09:00' }, // Missed
+    { ...base, id: 'e3', kind: 'event', title: 'C', date: '2026-12-12', time: '09:30' }, // jendela terbuka → belum dihitung
+    { ...base, id: 'e4', kind: 'event', title: 'D', date: '2025-12-30', time: '09:00' }, // tahun lalu, Missed
+    {
+      ...base, id: 'r1', kind: 'routine', title: 'R', freq: 'daily', time: '08:00', days: [], dom: 1,
+      since: +new Date(2026, 11, 10, 0, 0), done: { '2026-12-10': 1, '2026-12-12': 2 },
+    },
+  ];
+  it('menghitung Done / Missed per jenis, persen tepat waktu, dan rentetan terbaik', () => {
+    const R = reminderRecapYear(rem, 2026, now);
+    expect(R.events).toEqual({ done: 1, missed: 1 });
+    expect(R.routines).toEqual({ done: 2, missed: 1 });
+    expect(R.done).toBe(3);
+    expect(R.missed).toBe(2);
+    expect(Math.round(R.pct)).toBe(60);
+    expect(R.best).toBe(2);
+  });
+  it('tahun lain hanya menghitung miliknya; tanpa hasil → 0', () => {
+    expect(reminderRecapYear(rem, 2025, now)).toMatchObject({ done: 0, missed: 1, pct: 0, best: 0 });
+    expect(reminderRecapYear([], 2026, now)).toMatchObject({ done: 0, missed: 0, pct: 0, best: 0 });
   });
 });

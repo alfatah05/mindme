@@ -132,6 +132,33 @@ describe('reminderRepo / settingsRepo / profileRepo', () => {
     await reminderRepo.remove(id);
     expect(await reminderRepo.list()).toHaveLength(7);
   });
+  it('markDone: event simpan doneAt, routine catat per tanggal kemunculan', async () => {
+    await reminderRepo.save({ id: 'ev1', kind: 'event', title: 'Call', date: '2026-12-12', time: '09:00', color: '#5FA8C8', on: true });
+    await reminderRepo.markDone('ev1', +new Date(2026, 11, 12, 9, 0), 1234);
+    const e = await reminderRepo.get('ev1');
+    expect(e && e.kind === 'event' && e.doneAt).toBe(1234);
+
+    await reminderRepo.save({ id: 'ro1', kind: 'routine', title: 'Water', freq: 'daily', time: '09:00', days: [], dom: 1, color: '#5FA8C8', on: true, since: 1 });
+    const now = +new Date(2026, 11, 12, 9, 20);
+    await reminderRepo.markDone('ro1', +new Date(2026, 11, 12, 9, 0), now);
+    await reminderRepo.markDone('ro1', +new Date(2026, 11, 11, 9, 0), now);
+    const r = await reminderRepo.get('ro1');
+    expect(r && r.kind === 'routine' && r.done).toEqual({ '2026-12-12': now, '2026-12-11': now });
+    // catatan yang lebih tua dari 800 hari dibuang saat ada Done baru
+    await reminderRepo.markDone('ro1', +new Date(2024, 0, 1, 9, 0), now);
+    await reminderRepo.markDone('ro1', +new Date(2026, 11, 12, 9, 0), now);
+    const r2 = await reminderRepo.get('ro1');
+    expect(r2 && r2.kind === 'routine' && Object.keys(r2.done || {}).sort()).toEqual(['2026-12-11', '2026-12-12']);
+    await reminderRepo.remove('ev1');
+    await reminderRepo.remove('ro1');
+  });
+  it('toggle routine ke on mengatur ulang since', async () => {
+    const id = await reminderRepo.save({ kind: 'routine', title: 'Stretch', freq: 'daily', time: '08:00', days: [], dom: 1, color: '#7BE05A', on: false, since: 1 });
+    expect(await reminderRepo.toggle(id)).toBe(true);
+    const r = await reminderRepo.get(id);
+    expect(r && r.kind === 'routine' && (r.since ?? 0) > 1).toBe(true);
+    await reminderRepo.remove(id);
+  });
   it('settings dan profile', async () => {
     expect(await settingsRepo.get()).toEqual({ reminder: true, time: '07:30', haptics: true });
     await settingsRepo.update({ haptics: false });

@@ -24,5 +24,11 @@ export async function bootstrap(db: MindMeDB = defaultDb, now: Date = new Date()
     await seedDatabase(db, now);
     return true;
   });
+  // Routine tanpa `since` (data lama / hasil impor) mulai dilacak dari sekarang, supaya tidak ada Missed palsu untuk masa lalu.
+  await db.transaction('rw', db.reminders, async () => {
+    for (const r of await db.reminders.toArray()) {
+      if (r.kind === 'routine' && r.since === undefined) await db.reminders.put({ ...r, since: now.getTime() });
+    }
+  });
   return { migrated, seeded };
 }

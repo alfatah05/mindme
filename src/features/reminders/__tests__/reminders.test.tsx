@@ -45,6 +45,9 @@ const type = async (sel: string, v: string) => {
   });
 };
 const toastMsg = () => useToastStore.getState().msg;
+const p2 = (n: number) => String(n).padStart(2, '0');
+const dateOf = (d: Date) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const timeOf = (d: Date) => p2(d.getHours()) + ':' + p2(d.getMinutes());
 const titles = () => $$a('.rem .rl2').map((e) => e.textContent);
 
 beforeEach(async () => {
@@ -73,20 +76,25 @@ describe('toggleDay', () => {
 });
 
 describe('Reminders', () => {
-  it('urutan upcoming → Routines, footer, toggle tanpa memasang ulang kartu', async () => {
+  it('urutan upcoming → Routines, footer; switch routine ada di sheet edit, bukan di kartu', async () => {
     expect($$a('section h2').map((h) => h.textContent)).toEqual(['Routines']);
     expect(titles().slice(0, 3)).toEqual(['Team meeting', 'Dentist', 'Family dinner']);
     expect($a('.foot')!.textContent).toBe('Prototype \u00b7 reminders are saved but do not send notifications yet');
-    const card = $$a('.rem').find((e) => e.querySelector('.rtog'))!;
-    const sw = card.querySelector('.sw')!;
-    expect(card.querySelector('.cd')!.textContent).toMatch(/^in /);
-    await click(card.querySelector('.rtog'));
+    expect($$a('.rtog')).toHaveLength(0);
+    const card = $$a('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Drink water')!;
+    // angka countdown sama dengan kartu event: besar, tanpa awalan "in"
+    expect(card.querySelector('.cd')!.textContent).toMatch(/^\d+[dhm]/);
+    expect(card.querySelector('.cd.sm')).toBeNull();
+    await click(card);
+    await until(() => !!$('#r-on'));
+    expect($('#r-on')!.getAttribute('aria-checked')).toBe('true');
+    await click($('#r-on'));
+    expect($('#r-on')!.getAttribute('aria-checked')).toBe('false');
+    await click($('#r-save'));
+    await until(() => toastMsg() === 'Reminder saved');
     await until(() => card.classList.contains('off'));
     expect(card.querySelector('.cd')!.textContent).toBe('Off');
     expect(card.querySelector('.cd')!.getAttribute('data-cd')).toBe('0');
-    expect(card.querySelector('.sw')).toBe(sw);
-    expect(sw.classList.contains('on')).toBe(false);
-    expect(useUi.getState().sheet).toBe(null);
   });
 
   it('tambah event, validasi, weekly min 1 hari, ubah, hapus dua ketukan, Passed', async () => {
@@ -95,14 +103,17 @@ describe('Reminders', () => {
     expect(($('#r-save') as HTMLButtonElement).disabled).toBe(true);
     expect(($('#r-time') as HTMLInputElement).value).toBe('09:00');
     await type('#r-label', 'Old thing');
-    await type('#r-date', '2020-01-01');
+    const ago = new Date(Date.now() - 2 * 3600_000); // sudah lewat jendela 1 jam, belum 24 jam
+    await type('#r-date', dateOf(ago));
+    await type('#r-time', timeOf(ago));
     await click($('#r-save'));
     await until(() => toastMsg() === 'Reminder added');
     await until(() => $$a('section h2').length === 2);
     expect($$a('section h2').map((h) => h.textContent)).toEqual(['Routines', 'Passed']);
     const passed = $$a('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Old thing')!;
     expect(passed.classList.contains('off')).toBe(true);
-    expect(passed.querySelector('.cd')!.textContent).toBe('Passed');
+    expect(passed.getAttribute('data-passed')).toBe('missed');
+    expect(passed.querySelector('.rst')!.textContent).toBe('Missed');
 
     await click(passed);
     await until(() => $('.sheet h3')?.textContent === 'Edit reminder');
@@ -126,6 +137,41 @@ describe('Reminders', () => {
     expect($('[data-rdel]')!.textContent).toBe('Tap again to delete');
     await click($('[data-rdel]'));
     await until(() => toastMsg() === 'Reminder deleted' && !titles().includes('Old thing'));
+  });
+
+  it('tombol Done menggantikan countdown selama 1 jam, lalu kartu pindah ke Passed sebagai Done', async () => {
+    const t = new Date(Date.now() - 5 * 60_000);
+    await act(async () => {
+      await db.reminders.put({ id: 'rx', kind: 'event', title: 'Just now', date: dateOf(t), time: timeOf(t), color: '#5FA8C8', on: true });
+    });
+    await until(() => titles().includes('Just now'));
+    const card = $$a('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Just now')!;
+    expect(card.querySelector('[data-done]')!.textContent).toBe('Done');
+    expect(card.querySelector('.cd')).toBeNull();
+    // masih di bagian atas (jendela konfirmasi), belum di Passed
+    expect($$a('section h2').map((h) => h.textContent)).toEqual(['Routines']);
+    await click(card.querySelector('[data-done]'));
+    await until(() => $$a('section h2').some((h) => h.textContent === 'Passed'));
+    const p = $$a('.rem').find((e) => e.querySelector('.rl2')!.textContent === 'Just now')!;
+    expect(p.getAttribute('data-passed')).toBe('done');
+    expect(p.querySelector('.rst')!.textContent).toBe('Done');
+    expect(useUi.getState().sheet).toBe(null);
+    const rec = await db.reminders.get('rx');
+    expect(!!(rec && rec.kind === 'event' && rec.doneAt)).toBe(true);
+  });
+
+  it('routine yang terlewat lebih dari 1 jam: kartu tetap di Routines, kemunculannya masuk Passed sebagai Missed', async () => {
+    const now = Date.now();
+    const t = new Date(now - 2 * 3600_000);
+    await act(async () => {
+      await db.reminders.put({ id: 'rr', kind: 'routine', title: 'Late routine', freq: 'daily', time: timeOf(t), days: [], dom: 1, color: '#FF7A1A', on: true, since: now - 3 * 3600_000 });
+    });
+    await until(() => $$a('.rem').filter((e) => e.querySelector('.rl2')!.textContent === 'Late routine').length === 2);
+    const cards = $$a('.rem').filter((e) => e.querySelector('.rl2')!.textContent === 'Late routine');
+    expect(cards.map((c) => c.getAttribute('data-passed'))).toContain('missed');
+    const live = cards.find((c) => !c.hasAttribute('data-passed'))!;
+    expect(live.querySelector('[data-done]')).toBeNull();
+    expect(live.querySelector('.cd')).not.toBeNull();
   });
 
   it('Pick a date dan empty state', async () => {

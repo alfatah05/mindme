@@ -78,7 +78,7 @@ describe('Recap', () => {
     expect(big[3]).toBe(M.n ? M.avg.toFixed(1) : '\u2013');
     expect(big[4]).toBe(String(M.n));
     expect($$('#mg .c').length).toBe(M.cells.length);
-    expect($$('.row .pc').map((e) => e.textContent)).toEqual(M.rows.map((r) => String(r.count)));
+    expect($$('.row .pc').slice(0, M.rows.length).map((e) => e.textContent)).toEqual(M.rows.map((r) => String(r.count)));
     expect($$('.legend').length).toBe(2);
 
     const k = tk(t);

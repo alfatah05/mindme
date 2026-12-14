@@ -13,6 +13,7 @@ import { useAppData } from '../hooks/useAppData';
 import { useToday } from '../hooks/useToday';
 import { useUi, type TabName } from '../store/uiStore';
 import { setHapticsEnabled } from '../platform/haptics';
+import { attachBackButton } from '../platform/backButton';
 import { streak } from '../domain/metrics';
 import { HeaderBar } from '../components/HeaderBar';
 import { SlotContext } from '../store/headerStore';
@@ -160,6 +161,45 @@ export function AppShell() {
       nav.go(tab);
     },
     [nav],
+  );
+
+  // Tombol back native (Android): overlay → level sebelumnya → tab Habits → keluar app.
+  const backRef = useRef({ nav, onTab });
+  backRef.current = { nav, onTab };
+  useEffect(
+    () =>
+      attachBackButton(() => ({
+        closeOverlay: () => {
+          const ui = useUi.getState();
+          if (ui.menu) {
+            ui.closeMenu();
+            return true;
+          }
+          if (ui.sheet) {
+            ui.closeSheet();
+            return true;
+          }
+          // Kartu mood check-in punya state lokal; ia menutup diri lewat Escape.
+          if (document.querySelector('.mr-wrap')) {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            return true;
+          }
+          return false;
+        },
+        goBack: () => {
+          const cur = routeInfo(window.location.hash.slice(1) || '/');
+          if (isSub(cur.tab) || (cur.tab === 'notes' && !!cur.folderId)) {
+            backRef.current.nav.back();
+            return true;
+          }
+          if (cur.tab !== 'habits') {
+            backRef.current.onTab('habits');
+            return true;
+          }
+          return false;
+        },
+      })),
+    [],
   );
 
   useLayoutEffect(() => {

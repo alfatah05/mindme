@@ -1,11 +1,13 @@
 // remSheet() mockup: New/Edit reminder · segmented Event|Routine · Title (maks 40) ·
 // Event: When (Date, Time) · Routine: Repeat Daily|Weekly|Monthly, hari (.dsel) / Day of month, "Remind me at" ·
+// Routine: switch Active (on/off disimpan bersama "Save reminder") ·
 // Color · "Save reminder" (nonaktif bila judul kosong; Enter di judul = Save) · mode ubah: Delete dua ketukan.
 import { SheetHeader } from '../../components/SheetHeader';
 import { Segmented } from '../../components/Segmented';
 import { ColorDots } from '../../components/ColorDots';
 import { ConfirmButton } from '../../components/ConfirmButton';
 import { Icon } from '../../components/Icon';
+import { Switch } from '../../components/Switch';
 import { DL, DN } from '../../domain/constants';
 import type { ReminderFreq } from '../../domain/types';
 import type { ReminderDraft } from '../../store/uiStore';
@@ -100,6 +102,10 @@ export function ReminderSheet({ draft: d, onChange, onSubmit, onDelete }: Remind
             <span>Remind me at</span>
             {time}
           </div>
+          <button type="button" className="step" id="r-on" role="switch" aria-checked={d.on} style={{ marginTop: 8, width: '100%', paddingRight: 16 }} onClick={() => onChange((c) => ({ on: !c.on }))}>
+            <span>Active</span>
+            <Switch on={d.on} />
+          </button>
         </>
       )}
       <div className="lbl">Color</div>

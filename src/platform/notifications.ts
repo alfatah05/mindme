@@ -9,6 +9,10 @@ import { isNative } from './platform';
 const AHEAD = 8;
 /** ID tetap untuk Daily check-in settings. */
 const DAILY_ID = 900001;
+/** iOS hanya menyimpan 64 notifikasi tertunda; sisakan ruang. Yang paling dekat waktunya diprioritaskan. */
+const MAX_SCHEDULED = 60;
+/** Channel Android: importance tinggi supaya muncul sebagai heads-up (channel bawaan bisa diam). */
+const CHANNEL_ID = 'mindme-reminders';
 
 let permissionAsked = false;
 
@@ -47,12 +51,38 @@ async function ensurePermission(): Promise<boolean> {
   }
 }
 
+async function ensureChannel(): Promise<void> {
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    await LocalNotifications.createChannel({
+      id: CHANNEL_ID,
+      name: 'Reminders',
+      description: 'MindMe reminders and daily check-in',
+      importance: 5,
+      visibility: 1,
+      vibration: true,
+    });
+  } catch {
+    /* iOS / web: tidak ada channel */
+  }
+}
+
+/** Antrean: satu penjadwalan pada satu waktu, supaya jadwal lama tidak menimpa yang baru. */
+let chain: Promise<void> = Promise.resolve();
+
 /**
  * Batalkan semua lalu jadwalkan ulang dari data saat ini.
  * Dipanggil saat app dibuka dan setiap reminder/settings reminder berubah.
+ * Panggilan beruntun dijalankan berurutan dan masing-masing membaca data terbaru saat gilirannya tiba.
  * Di web: no-op.
  */
-export async function rescheduleAll(now = new Date()): Promise<void> {
+export function rescheduleAll(now?: Date): Promise<void> {
+  const run = chain.then(() => doReschedule(now ?? new Date()));
+  chain = run.catch(() => undefined);
+  return run;
+}
+
+async function doReschedule(now: Date): Promise<void> {
   if (!isNative()) return;
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -66,20 +96,22 @@ export async function rescheduleAll(now = new Date()): Promise<void> {
       rem.some((r) => (r.kind === 'event' ? true : r.on)) || !!(set.reminder && set.time);
     if (!hasActive) return;
     if (!(await ensurePermission())) return;
+    await ensureChannel();
 
-    type Entry = { id: number; title: string; body: string; at: Date };
+    type Entry = { key: string; id: number; title: string; body: string; at: Date };
     const list: Entry[] = [];
 
     for (const r of rem) {
       if (r.kind === 'event') {
         const at = atOf(r, now);
-        if (at && at > now) {
-          list.push({ id: hashId(r.id), title: r.title, body: 'Reminder', at });
+        // Event yang sudah Done tidak dijadwalkan lagi.
+        if (at && at > now && !r.doneAt) {
+          list.push({ key: r.id, id: hashId(r.id), title: r.title, body: 'Reminder', at });
         }
       } else if (r.on) {
         const times = nextOccurrences(r, now, AHEAD);
         times.forEach((at, i) => {
-          list.push({ id: hashId(r.id, i + 1), title: r.title, body: 'Reminder', at });
+          list.push({ key: r.id + ':' + i, id: hashId(r.id, i + 1), title: r.title, body: 'Reminder', at });
         });
       }
     }
@@ -89,6 +121,7 @@ export async function rescheduleAll(now = new Date()): Promise<void> {
       const times = nextOccurrences(daily as Reminder, now, AHEAD);
       times.forEach((at, i) => {
         list.push({
+          key: 'daily:' + i,
           id: i === 0 ? DAILY_ID : hashId('daily-checkin', i + 1),
           title: 'Daily check-in',
           body: 'Time to check in on your habits',
@@ -97,25 +130,42 @@ export async function rescheduleAll(now = new Date()): Promise<void> {
       });
     }
 
-    // Unik per id (jaga-jaga tabrakan hash)
-    const seen = new Set<number>();
+    // Paling dekat dulu, batasi jumlahnya, dan pastikan setiap id unik (tabrakan hash digeser, bukan dibuang).
+    const used = new Set<number>();
     const notifications = list
-      .filter((e) => {
-        if (seen.has(e.id)) return false;
-        seen.add(e.id);
-        return e.at.getTime() > Date.now();
-      })
-      .map((e) => ({
-        id: e.id,
-        title: e.title,
-        body: e.body,
-        schedule: { at: e.at },
-        sound: undefined,
-        smallIcon: 'ic_stat_icon',
-        iconColor: '#000000',
-      }));
+      .filter((e) => e.at.getTime() > Date.now())
+      .sort((a, b) => a.at.getTime() - b.at.getTime())
+      .slice(0, MAX_SCHEDULED)
+      .map((e) => {
+        let id = e.id;
+        while (used.has(id)) id = (id % 1_999_999_999) + 1;
+        used.add(id);
+        return {
+          id,
+          title: e.title,
+          body: e.body,
+          schedule: { at: e.at, allowWhileIdle: true },
+          channelId: CHANNEL_ID,
+          sound: undefined,
+          smallIcon: 'ic_stat_icon',
+          iconColor: '#000000',
+          extra: { key: e.key },
+        };
+      });
 
-    if (notifications.length) await LocalNotifications.schedule({ notifications });
+    if (notifications.length) {
+      // Android 12+: tanpa izin "Alarms & reminders" alarm jatuh ke inexact dan bisa telat berpuluh menit saat Doze.
+      try {
+        const ex = await LocalNotifications.checkExactNotificationSetting();
+        if (ex.exact_alarm === 'prompt' || ex.exact_alarm === 'prompt-with-rationale') {
+          await LocalNotifications.changeExactNotificationSetting();
+        }
+      } catch {
+        /* iOS / Android < 12 */
+      }
+      const res = await LocalNotifications.schedule({ notifications });
+      if ((res as { warning?: string }).warning) console.warn('MindMe notifications:', (res as { warning?: string }).warning);
+    }
   } catch (e) {
     console.warn('MindMe notifications reschedule failed', e);
   }

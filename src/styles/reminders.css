@@ -1,2 +1,6 @@
-/* .rem, .rb, .rl2, .rs, .cd, .cdw, .days, .dsel, .rtog, .seg
-   Stage 1. Salin aturan CSS dari mockup VERBATIM (nilai, urutan, nama class). */
+/* Tambahan di atas aturan .rem/.cd mockup (ada di mockup.css): tombol Done pengganti angka countdown,
+   dan status Done / Missed di section Passed. */
+.rdone{flex:none;height:40px;padding:0 20px;border-radius:999px;background:#fff;color:#000;font-size:16px;font-weight:700;letter-spacing:-.01em;transition:transform .45s var(--spring),opacity .2s}
+.rdone:active{transform:scale(.92)}
+.rst{flex:none;font-size:14px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.rst.done,.rst.missed{color:#fff}

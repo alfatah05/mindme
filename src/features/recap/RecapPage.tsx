@@ -1,6 +1,6 @@
 // viewRecap() mockup: tombol tahun ‹ › di apill (› nonaktif di tahun berjalan, opacity .35), heatmap 19 kolom
 // (#rg, hari depan class fut, warna recapColor), label Jan 01 / Dec 31, readout #rr saat sel diketuk,
-// legend Less..More, 4 tile, MoodRecap, tombol "Share summary" (share native / web / salin teks).
+// legend Less..More, 4 tile, MoodRecap, ReminderRecap (kegiatan tepat waktu), tombol "Share summary" (share native / web / salin teks).
 //
 // render() mockup (ganti tahun, data berubah, ganti hari, visibilitychange tanpa sheet) = isi dipasang ulang:
 // readout dikosongkan dan bar "By mood" tumbuh lagi.
@@ -18,6 +18,7 @@ import type { AppData, Habit } from '../../domain/types';
 import { shareText } from '../../platform/share';
 import { usePageIntro } from '../../app/pageIntro';
 import { MoodRecap } from './MoodRecap';
+import { ReminderRecap } from './ReminderRecap';
 
 /** Teks readout #rr untuk hari key: "Dec 9 · n of N habits"; '' untuk hari depan. */
 export function recapReadout(habits: Habit[], key: string, today: Date): string {
@@ -108,10 +109,13 @@ function RecapBody({ data, year, today }: BodyProps) {
       <div style={{ ['--i' as string]: 4 }}>
         <MoodRecap mood={data.mood} year={year} today={today} />
       </div>
+      <div style={{ ['--i' as string]: 5 }}>
+        <ReminderRecap rem={data.rem} year={year} now={new Date()} />
+      </div>
       <button
         className="cta"
         id="b-share"
-        style={{ ['--i' as string]: 5 }}
+        style={{ ['--i' as string]: 6 }}
         onClick={() => void shareText(recapSummaryText(year, R.total, R.avg, R.perfect), 'Summary copied')}
       >
         Share summary

@@ -1,6 +1,8 @@
 // Reminder (event + routine), bentuk record = mockup. Stage 12: reschedule notifikasi setelah ubah.
 import { db } from '../db/db';
 import type { Reminder } from '../domain/types';
+import { tk } from '../domain/dates';
+import { DONE_KEEP_DAYS } from '../domain/reminders';
 import { newId } from './ids';
 
 export type ReminderInput = (Omit<Extract<Reminder, { kind: 'event' }>, 'id'> | Omit<Extract<Reminder, { kind: 'routine' }>, 'id'>) & { id?: string };
@@ -34,14 +36,39 @@ export async function remove(id: string): Promise<void> {
   bumpNotifications();
 }
 
-/** Balik on/off. Mengembalikan nilai on baru (undefined bila tidak ada). */
+/**
+ * Balik on/off. Mengembalikan nilai on baru (undefined bila tidak ada).
+ * Routine yang dinyalakan lagi mulai dilacak dari saat itu (tidak ada Missed untuk masa off).
+ */
 export async function toggle(id: string): Promise<boolean | undefined> {
   const next = await db.transaction('rw', db.reminders, async () => {
     const r = await db.reminders.get(id);
     if (!r) return undefined;
-    await db.reminders.update(id, { on: !r.on });
-    return !r.on;
+    const on = !r.on;
+    if (r.kind === 'routine' && on) await db.reminders.put({ ...r, on, since: Date.now() });
+    else await db.reminders.put({ ...r, on });
+    return on;
   });
   if (next !== undefined) bumpNotifications();
   return next;
+}
+
+/**
+ * Tandai Done. Event: simpan waktu konfirmasi. Routine: catat kemunculan `atMs` (tanggalnya jadi kunci).
+ * Tombol Done hanya muncul dalam jendela 1 jam; pembatasan itu ada di UI/domain, bukan di sini.
+ */
+export async function markDone(id: string, atMs: number, now: number = Date.now()): Promise<void> {
+  await db.transaction('rw', db.reminders, async () => {
+    const r = await db.reminders.get(id);
+    if (!r) return;
+    if (r.kind === 'event') {
+      await db.reminders.put({ ...r, doneAt: now });
+      return;
+    }
+    const done = { ...(r.done || {}) };
+    done[tk(new Date(atMs))] = now;
+    const cut = tk(new Date(now - DONE_KEEP_DAYS * 864e5));
+    for (const k of Object.keys(done)) if (k < cut) delete done[k];
+    await db.reminders.put({ ...r, done });
+  });
 }
