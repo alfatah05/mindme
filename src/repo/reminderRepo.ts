@@ -71,4 +71,5 @@ export async function markDone(id: string, atMs: number, now: number = Date.now(
     for (const k of Object.keys(done)) if (k < cut) delete done[k];
     await db.reminders.put({ ...r, done });
   });
+  bumpNotifications();
 }
