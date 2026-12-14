@@ -1,7 +1,7 @@
 // Onboarding + pengingat mood harian.
-// - Nama kosong / placeholder → 3 kartu welcome (sambut → nama+foto → sapaan), lalu kartu mood.
-// - "My habits" di Profile hanya label tampilan saat nama kosong — BUKAN nama profil.
-// - Nama sudah diisi, mood hari ini belum → langsung kartu mood.
+// - Nama kosong / placeholder → 3 kartu welcome, lalu mood.
+// - Nama sudah diisi, mood hari ini belum → langsung mood (sync, tanpa race cancelled).
+// - Ikon dari Icon app (bukan emoji); warna dari COLORS; transisi step = bubble iOS (scale+fade).
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../components/Icon';
@@ -11,7 +11,7 @@ import { useToday } from '../../hooks/useToday';
 import { useEscape } from '../../hooks/useEscape';
 import { useUi } from '../../store/uiStore';
 import { buzz } from '../../platform/haptics';
-import { MN } from '../../domain/constants';
+import { COLORS, MN } from '../../domain/constants';
 import { mix } from '../../domain/mood';
 import { pickMoodMessage } from '../../domain/moodMessages';
 import { tk } from '../../domain/dates';
@@ -25,7 +25,12 @@ import { chooseMood, moodDate } from './MoodPage';
 const SHOW_DELAY = 900;
 const DONE_MS = 3600;
 const LEAVE_MS = 700;
-const STEP_MS = 420;
+const STEP_MS = 380;
+
+/** Accent onboarding: ungu & teal dari 8 warna utama (bukan emas). */
+const C_WELCOME = COLORS[5]; // #8A86E8
+const C_PROFILE = COLORS[4]; // #5FA8C8
+const C_HELLO = COLORS[2]; // #7BE05A
 
 type Phase = 'off' | 'pre' | 'open' | 'leave';
 type Step = 'welcome' | 'profile' | 'hello' | 'mood';
@@ -71,6 +76,14 @@ function Col({ grow, bleed, children }: { grow?: boolean; bleed?: boolean; child
   );
 }
 
+function StepIcon({ name, color }: { name: string; color: string }) {
+  return (
+    <div className="mr-ico" style={{ ['--c' as string]: color }} aria-hidden="true">
+      <Icon name={name} size={28} strokeWidth={2} />
+    </div>
+  );
+}
+
 export function MoodReminder() {
   const data = useAppData();
   const today = useToday();
@@ -84,11 +97,10 @@ export function MoodReminder() {
   const [nameDraft, setNameDraft] = useState('');
   const [imgDraft, setImgDraft] = useState('');
   const [savedName, setSavedName] = useState('');
-  /** Sudah menawarkan overlay di sesi ini (state, aman untuk StrictMode). */
   const [offered, setOffered] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Nama kosong → welcome. Nama ada + belum mood hari ini → mood. StrictMode: cleanup batalkan timer.
+  // Nama kosong → welcome. Nama ada + belum mood → mood (set phase sync, hindari race cancelled).
   useEffect(() => {
     if (!data || offered || phase !== 'off') return;
     const needsWelcome = isUnsetName(data.profile.name);
@@ -106,11 +118,11 @@ export function MoodReminder() {
         setPhase('pre');
         return;
       }
-      void moodRepo.get(key).then((m) => {
-        if (cancelled || m) return;
+      // Jangan async get di sini — cleanup StrictMode sempat cancelled=true sebelum resolve.
+      if (!data.mood[key]) {
         setStep('mood');
         setPhase('pre');
-      });
+      }
     }, SHOW_DELAY);
 
     return () => {
@@ -169,10 +181,13 @@ export function MoodReminder() {
   };
 
   const onHelloNext = () => {
-    void moodRepo.get(key).then((m) => {
-      if (m) setPhase('leave');
-      else goStep('mood');
-    });
+    if (data?.mood[key]) {
+      setPhase('leave');
+      return;
+    }
+    // Tetap di overlay terbuka; bubble ganti konten ke mood.
+    setChosen(false);
+    goStep('mood');
   };
 
   const onPickPhoto = () => fileRef.current?.click();
@@ -236,18 +251,21 @@ export function MoodReminder() {
     (step !== 'mood' ? ' onboarding' : '');
 
   const hi = helloLine(savedName || nameDraft, now.getHours());
+  const stepColor = step === 'welcome' ? C_WELCOME : step === 'profile' ? C_PROFILE : C_HELLO;
 
   return createPortal(
     <div className={cls} role="presentation">
       <div className="mr-scrim"></div>
       <div className="mr-wrap" role="dialog" aria-modal="true" aria-labelledby="mr-title">
         {step !== 'mood' ? (
-          <div className={'mp mr-card mr-onboard' + (stepIn ? ' in' : ' out')} key={step}>
+          <div
+            className={'mp mr-card mr-onboard' + (stepIn ? ' in' : ' out')}
+            key={step}
+            style={{ ['--c' as string]: stepColor }}
+          >
             {step === 'welcome' && (
               <>
-                <div className="mr-emoji" aria-hidden="true">
-                  ✨
-                </div>
+                <StepIcon name="star" color={C_WELCOME} />
                 <h3 className="mr-t" id="mr-title">
                   Welcome to MindMe
                 </h3>
@@ -262,6 +280,7 @@ export function MoodReminder() {
             )}
             {step === 'profile' && (
               <>
+                <StepIcon name="user" color={C_PROFILE} />
                 <h3 className="mr-t" id="mr-title">
                   Make it yours
                 </h3>
@@ -295,9 +314,7 @@ export function MoodReminder() {
             )}
             {step === 'hello' && (
               <>
-                <div className="mr-emoji" aria-hidden="true">
-                  🌿
-                </div>
+                <StepIcon name="leaf" color={C_HELLO} />
                 <h3 className="mr-t" id="mr-title">
                   {hi.title}
                 </h3>
@@ -309,7 +326,11 @@ export function MoodReminder() {
             )}
           </div>
         ) : (
-          <div className="mp mr-card" ref={card} style={{ ['--c' as string]: mix(3) }}>
+          <div
+            className={'mp mr-card' + (stepIn ? ' mr-mood-in' : '')}
+            ref={card}
+            style={{ ['--c' as string]: mix(3) }}
+          >
             <button className="gbtn round mr-x" aria-label="Close" tabIndex={chosen ? -1 : 0} onClick={close}>
               <Icon name="close" size={20} strokeWidth={2.2} />
             </button>
