@@ -5,6 +5,7 @@ import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '../db/schema';
 import { fresh, writeAppData } from '../db/seed';
 import { fillLegacy, type LegacyData } from '../db/migrateLegacy';
 import type { AppData, Habit, MoodMap, Note, Profile, Reminder, Settings } from '../domain/types';
+import { scheduleBackup } from '../platform/backup';
 
 /** Habit record + log → Habit mockup (log map berurut tanggal naik). */
 export function toHabit(h: HabitRecord, logs: LogRecord[]): Habit {
@@ -60,7 +61,6 @@ export function assemble(t: RawTables | DbRecords): AppData {
     .slice()
     .sort((a, b) => a.position - b.position)
     .map((h) => toHabit(h, byHabit.get(h.id) || []));
-  // Urutan kunci sama dengan fresh() mockup: habits, set, notes, mood, rem, folders, profile.
   return {
     habits,
     set: { ...DEFAULT_SETTINGS, ...t.settings },
@@ -121,11 +121,13 @@ export async function importJSON(text: string): Promise<void> {
   }
   if (!o || typeof o !== 'object' || !Array.isArray((o as LegacyData).habits)) throw new Error('Invalid data');
   await writeAppData(db, fillLegacy(o as LegacyData));
+  scheduleBackup();
 }
 
 /** "Reset to sample data": S = fresh() (habit, note, mood, reminder, folder, settings) dan profil dikosongkan. */
 export async function resetToSample(now: Date = new Date()): Promise<void> {
   await writeAppData(db, fresh(now), now.getTime());
+  scheduleBackup();
 }
 
 /**
@@ -145,6 +147,7 @@ export async function resetAllData(now: Date = new Date()): Promise<void> {
     .catch(() => {
       /* web */
     });
+  scheduleBackup();
 }
 
 /** "Delete all habits": hanya habit dan lognya. Note, mood, reminder, settings, profil tetap. */
@@ -153,4 +156,5 @@ export async function deleteAllHabits(): Promise<void> {
     await db.logs.clear();
     await db.habits.clear();
   });
+  scheduleBackup();
 }
