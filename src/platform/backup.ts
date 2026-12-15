@@ -86,7 +86,11 @@ export function scheduleBackup(): void {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
-    chain = chain.then(() => writeBackupNow()).catch(() => undefined);
+    chain = chain
+      .then(async () => {
+        await writeBackupNow();
+      })
+      .catch(() => undefined);
   }, DEBOUNCE_MS);
 }
 
