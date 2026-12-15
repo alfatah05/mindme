@@ -3,6 +3,7 @@ import { db } from '../db/db';
 import type { Reminder } from '../domain/types';
 import { tk } from '../domain/dates';
 import { DONE_KEEP_DAYS } from '../domain/reminders';
+import { scheduleBackup } from '../platform/backup';
 import { newId } from './ids';
 
 export type ReminderInput = (Omit<Extract<Reminder, { kind: 'event' }>, 'id'> | Omit<Extract<Reminder, { kind: 'routine' }>, 'id'>) & { id?: string };
@@ -18,6 +19,11 @@ function bumpNotifications(): void {
   }, 80);
 }
 
+function bump(): void {
+  bumpNotifications();
+  scheduleBackup();
+}
+
 export function list(): Promise<Reminder[]> {
   return db.reminders.toArray();
 }
@@ -30,13 +36,13 @@ export function get(id: string): Promise<Reminder | undefined> {
 export async function save(r: ReminderInput): Promise<string> {
   const id = r.id || newId('r');
   await db.reminders.put({ ...r, id } as Reminder);
-  bumpNotifications();
+  bump();
   return id;
 }
 
 export async function remove(id: string): Promise<void> {
   await db.reminders.delete(id);
-  bumpNotifications();
+  bump();
 }
 
 /**
@@ -52,7 +58,7 @@ export async function toggle(id: string): Promise<boolean | undefined> {
     else await db.reminders.put({ ...r, on });
     return on;
   });
-  if (next !== undefined) bumpNotifications();
+  if (next !== undefined) bump();
   return next;
 }
 
@@ -73,5 +79,5 @@ export async function markDone(id: string, atMs: number, now: number = Date.now(
     for (const k of Object.keys(done)) if (k < cut) delete done[k];
     await db.reminders.put({ ...r, done });
   });
-  bumpNotifications();
+  bump();
 }
