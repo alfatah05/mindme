@@ -8,7 +8,7 @@
 import { isNative } from './platform';
 
 const FOLDER = 'Documents/MindMe';
-const FILE = 'Documents/Mindme/mindme-backup.json';
+const FILE = 'Documents/MindMe/mindme-backup.json';
 const FILE_ALT = 'MindMe/mindme-backup.json';
 const DEBOUNCE_MS = 600;
 
@@ -29,21 +29,16 @@ const TARGETS: Target[] = [
   { directory: 'EXTERNAL', path: FILE_ALT },
 ];
 
-function dirEnum(d: Dir): string {
-  // Nilai string Directory di @capacitor/filesystem
-  return d;
-}
-
 async function fs() {
   return import('@capacitor/filesystem');
 }
 
-async function ensureFolder(directory: Dir, folderPath: string): Promise<void> {
+async function ensureFolder(directory: string, folderPath: string): Promise<void> {
   const { Filesystem } = await fs();
   try {
     await Filesystem.mkdir({
       path: folderPath,
-      directory: dirEnum(directory) as never,
+      directory: directory as never,
       recursive: true,
     });
   } catch {
@@ -68,7 +63,7 @@ export async function writeBackupNow(): Promise<boolean> {
         const directory = map[t.directory];
         if (!directory) continue;
         const folder = t.path.includes('/') ? t.path.replace(/\/[^/]+$/, '') : 'MindMe';
-        await ensureFolder(t.directory, folder);
+        await ensureFolder(directory, folder);
         await Filesystem.writeFile({
           path: t.path,
           directory,
@@ -126,12 +121,11 @@ export async function readBackupText(): Promise<string | null> {
         /* coba target berikutnya */
       }
     }
-    // Pastikan folder ada untuk backup ke depan.
     try {
-      await ensureFolder('EXTERNAL_STORAGE', FOLDER);
+      await ensureFolder(Directory.ExternalStorage, FOLDER);
     } catch {
       try {
-        await ensureFolder('DOCUMENTS', 'MindMe');
+        await ensureFolder(Directory.Documents, 'MindMe');
       } catch {
         /* ignore */
       }
