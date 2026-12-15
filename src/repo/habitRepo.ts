@@ -1,6 +1,7 @@
 // Habit + log. Semua async, tanpa logika tampilan.
 import { db } from '../db/db';
 import type { HabitRecord, LogRecord } from '../db/schema';
+import { scheduleBackup } from '../platform/backup';
 import { newId } from './ids';
 
 export type HabitInput = Pick<HabitRecord, 'name' | 'icon' | 'color' | 'target'>;
@@ -16,17 +17,20 @@ export function get(id: string): Promise<HabitRecord | undefined> {
 
 /** Buat habit di posisi terakhir (+1). Mengembalikan id baru. */
 export async function create(input: HabitInput): Promise<string> {
-  return db.transaction('rw', db.habits, async () => {
+  const id = await db.transaction('rw', db.habits, async () => {
     const lastH = await db.habits.orderBy('position').last();
-    const id = newId('h');
-    await db.habits.add({ id, ...input, position: lastH ? lastH.position + 1 : 0, createdAt: Date.now() });
-    return id;
+    const nid = newId('h');
+    await db.habits.add({ id: nid, ...input, position: lastH ? lastH.position + 1 : 0, createdAt: Date.now() });
+    return nid;
   });
+  scheduleBackup();
+  return id;
 }
 
 /** Ubah nama/ikon/warna/target. Log tidak disentuh. */
 export async function update(id: string, patch: Partial<HabitInput>): Promise<void> {
   await db.habits.update(id, patch);
+  scheduleBackup();
 }
 
 /** Hapus habit beserta seluruh lognya (transaksi). */
@@ -35,6 +39,7 @@ export async function remove(id: string): Promise<void> {
     await db.logs.where('habitId').equals(id).delete();
     await db.habits.delete(id);
   });
+  scheduleBackup();
 }
 
 /**
@@ -43,7 +48,7 @@ export async function remove(id: string): Promise<void> {
  * Mengembalikan count baru (0 bila di-reset). Habit tidak ada → -1.
  */
 export async function checkIn(id: string, dayKey: string): Promise<number> {
-  return db.transaction('rw', db.habits, db.logs, async () => {
+  const n = await db.transaction('rw', db.habits, db.logs, async () => {
     const h = await db.habits.get(id);
     if (!h) return -1;
     const row = await db.logs.get([id, dayKey]);
@@ -55,6 +60,8 @@ export async function checkIn(id: string, dayKey: string): Promise<number> {
     await db.logs.put({ habitId: id, date: dayKey, count: c + 1, updatedAt: Date.now() });
     return c + 1;
   });
+  if (n >= 0) scheduleBackup();
+  return n;
 }
 
 /** Log, opsional difilter habit dan rentang tanggal inklusif ('YYYY-MM-DD'). */
