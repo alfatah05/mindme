@@ -2,6 +2,7 @@
 import { db } from '../db/db';
 import { DEFAULT_SETTINGS } from '../db/schema';
 import type { Settings } from '../domain/types';
+import { scheduleBackup } from '../platform/backup';
 
 export async function get(): Promise<Settings> {
   const r = await db.singletons.get('settings');
@@ -21,5 +22,6 @@ export async function update(patch: Partial<Settings>): Promise<Settings> {
         /* web */
       });
   }
+  scheduleBackup();
   return value;
 }
