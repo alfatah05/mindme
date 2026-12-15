@@ -1,7 +1,7 @@
 // Onboarding + pengingat mood harian.
-// - Nama kosong / placeholder → 3 kartu welcome, lalu mood.
-// - Nama sudah diisi, mood hari ini belum → langsung mood (sync, tanpa race cancelled).
-// - Ikon dari Icon app (bukan emoji); warna dari COLORS; transisi step = bubble iOS (scale+fade).
+// - Nama kosong → welcome → profile → hello (restore opsional) → mood.
+// - Kartu 3: tanya pernah pakai MindMe; tombol pick file backup (Documents).
+// - Nama sudah diisi, mood hari ini belum → langsung mood.
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../components/Icon';
@@ -11,6 +11,7 @@ import { useToday } from '../../hooks/useToday';
 import { useEscape } from '../../hooks/useEscape';
 import { useUi } from '../../store/uiStore';
 import { buzz } from '../../platform/haptics';
+import { importBackupText, readPickedFile } from '../../platform/backup';
 import { COLORS, MN } from '../../domain/constants';
 import { mix } from '../../domain/mood';
 import { pickMoodMessage } from '../../domain/moodMessages';
@@ -27,15 +28,13 @@ const DONE_MS = 3600;
 const LEAVE_MS = 700;
 const STEP_MS = 380;
 
-/** Accent onboarding: ungu & teal dari 8 warna utama (bukan emas). */
-const C_WELCOME = COLORS[5]; // #8A86E8
-const C_PROFILE = COLORS[4]; // #5FA8C8
-const C_HELLO = COLORS[2]; // #7BE05A
+const C_WELCOME = COLORS[5];
+const C_PROFILE = COLORS[4];
+const C_HELLO = COLORS[2];
 
 type Phase = 'off' | 'pre' | 'open' | 'leave';
 type Step = 'welcome' | 'profile' | 'hello' | 'mood';
 
-/** Nama dianggap belum di-set (label Profile "My habits" bukan nama). */
 export function isUnsetName(name: string | undefined | null): boolean {
   const n = (name || '').trim().toLowerCase();
   return !n || n === 'my habits' || n === 'my habit';
@@ -98,9 +97,12 @@ export function MoodReminder() {
   const [imgDraft, setImgDraft] = useState('');
   const [savedName, setSavedName] = useState('');
   const [offered, setOffered] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restoreErr, setRestoreErr] = useState('');
+  const [restoreOk, setRestoreOk] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const backupRef = useRef<HTMLInputElement>(null);
 
-  // Nama kosong → welcome. Nama ada + belum mood → mood (set phase sync, hindari race cancelled).
   useEffect(() => {
     if (!data || offered || phase !== 'off') return;
     const needsWelcome = isUnsetName(data.profile.name);
@@ -118,7 +120,6 @@ export function MoodReminder() {
         setPhase('pre');
         return;
       }
-      // Jangan async get di sini — cleanup StrictMode sempat cancelled=true sebelum resolve.
       if (!data.mood[key]) {
         setStep('mood');
         setPhase('pre');
@@ -176,6 +177,8 @@ export function MoodReminder() {
     if (!n || isUnsetName(n)) return;
     void profileRepo.update({ name: n.slice(0, 28), img: imgDraft || '' }).then(() => {
       setSavedName(n.slice(0, 28));
+      setRestoreErr('');
+      setRestoreOk(false);
       goStep('hello');
     });
   };
@@ -185,7 +188,6 @@ export function MoodReminder() {
       setPhase('leave');
       return;
     }
-    // Tetap di overlay terbuka; bubble ganti konten ke mood.
     setChosen(false);
     goStep('mood');
   };
@@ -198,6 +200,40 @@ export function MoodReminder() {
       setImgDraft(await cropPhoto(f));
     } catch {
       /* ignore */
+    }
+  };
+
+  const onPickBackup = () => {
+    setRestoreErr('');
+    backupRef.current?.click();
+  };
+
+  const onBackupFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f || restoreBusy) return;
+    setRestoreBusy(true);
+    setRestoreErr('');
+    setRestoreOk(false);
+    try {
+      const text = await readPickedFile(f);
+      const ok = await importBackupText(text);
+      if (!ok) {
+        setRestoreErr('That file is not a valid MindMe backup.');
+        return;
+      }
+      setRestoreOk(true);
+      buzz();
+      // Data live akan refresh lewat useLiveQuery; tunggu sebentar lalu lanjut.
+      window.setTimeout(() => {
+        setChosen(false);
+        // Setelah restore, langsung tutup onboarding — data lama sudah lengkap.
+        setPhase('leave');
+      }, 700);
+    } catch {
+      setRestoreErr('Could not read that file. Try again.');
+    } finally {
+      setRestoreBusy(false);
     }
   };
 
@@ -319,8 +355,33 @@ export function MoodReminder() {
                   {hi.title}
                 </h3>
                 <p className="mr-p">{hi.body}</p>
-                <button className="mgo" onClick={onHelloNext}>
-                  Let's begin
+
+                <div className="mr-restore">
+                  <p className="mr-restore-q">Used MindMe before on this phone?</p>
+                  <p className="mr-restore-h">
+                    If you still have a backup file in Documents, you can restore it now.
+                  </p>
+                  <input
+                    type="file"
+                    accept="application/json,.json,text/json"
+                    hidden
+                    ref={backupRef}
+                    onChange={onBackupFile}
+                  />
+                  <button
+                    type="button"
+                    className="mgo mr-restore-btn"
+                    disabled={restoreBusy || restoreOk}
+                    onClick={onPickBackup}
+                  >
+                    {restoreBusy ? 'Restoring…' : restoreOk ? 'Restored' : 'Restore backup'}
+                  </button>
+                  {restoreErr ? <p className="mr-restore-err">{restoreErr}</p> : null}
+                  {restoreOk ? <p className="mr-restore-ok">Data restored.</p> : null}
+                </div>
+
+                <button className="mgo" onClick={onHelloNext} disabled={restoreBusy}>
+                  {restoreOk ? 'Continue' : "Let's begin"}
                 </button>
               </>
             )}
