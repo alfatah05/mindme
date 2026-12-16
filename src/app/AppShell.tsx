@@ -1,7 +1,4 @@
-// Kerangka mockup: .app > main.scroller#main > #stage, .dockfade, nav.tabbar > .tabs#tabs; .toast#toast di luar .app.
-// Mengatur body.nodock, body.prof dan --pc (paintProfile mockup), sinkron haptics, scroll ke atas saat pindah halaman.
-// 4 tab utama selalu di-mount (cache). Pindah tab: tanpa geser; halaman tujuan tampil dengan animasi masuk halaman
-// (stagger rise, class .intro pada panel) sedangkan header memakai animasinya sendiri (pill aksi, judul).
+// Kerangka mockup: .app > main.scroller#main > #stage, .dockfade, nav.tabbar; toast/menu/sheet di luar.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, type Location } from 'react-router-dom';
 import { AppRoutes } from './router';
@@ -9,6 +6,7 @@ import { isSub, pathOf, routeInfo, scrollMainTop, TABS, useNav } from './routes'
 import { TabBar } from '../components/TabBar';
 import { Toast } from '../components/Toast';
 import { Menu } from '../components/Menu';
+import { Sheet } from '../components/Sheet';
 import { useAppData } from '../hooks/useAppData';
 import { useToday } from '../hooks/useToday';
 import { useUi, type TabName } from '../store/uiStore';
@@ -18,8 +16,8 @@ import { streak } from '../domain/metrics';
 import { HeaderBar } from '../components/HeaderBar';
 import { SlotContext } from '../store/headerStore';
 import { canAnimate, mainIndex } from './motion';
+import { RestoreSheet } from '../features/more/RestoreSheet';
 
-/** Slot halaman di #stage. */
 interface Slot {
   key: string;
   loc: Location;
@@ -29,7 +27,6 @@ interface Slot {
 let slotSeq = 0;
 const newKey = () => 's' + ++slotSeq;
 
-/** Cache tab utama. Key stabil per indeks agar tidak me-remount. */
 interface TabPane {
   key: string;
   side: 'l' | 'r' | 'c';
@@ -52,7 +49,6 @@ const allMainPanes = (active: number): TabPane[] =>
     loc: tabLoc(i),
   }));
 
-/** Lama class .intro dipasang pada panel tujuan (rise + stagger maks ~8 kartu), sama dengan usePageIntro. */
 const INTRO_MS = 900;
 
 export function AppShell() {
@@ -60,7 +56,6 @@ export function AppShell() {
   const { pathname } = location;
 
   const nav = useNav();
-  /** Tab yang sedang memutar animasi masuk halaman (class .intro pada panelnya). */
   const [enterTab, setEnterTab] = useState<number | null>(null);
   const enterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -69,9 +64,7 @@ export function AppShell() {
     },
     [],
   );
-  /** Indeks tab yang ditampilkan di navbar (segera, tanpa nunggu route). */
   const [displayTab, setDisplayTab] = useState(() => Math.max(0, mainIndex(routeInfo(pathname))));
-  /** Ref mirror supaya onTab selalu baca nilai terbaru (hindari stale closure saat spam-klik). */
   const displayTabRef = useRef(displayTab);
   displayTabRef.current = displayTab;
 
@@ -88,7 +81,6 @@ export function AppShell() {
   const cur = slots[0];
   const [headerSlot, setHeaderSlot] = useState(() => (tabIdx >= 0 ? peekKey(tabIdx) : cur.key));
 
-  // Sinkron slot / cache saat navigasi.
   if (cur.loc !== location) {
     if (onMain) {
       setSlots([{ key: peekKey(tabIdx), loc: location, cls: '' }]);
@@ -101,18 +93,17 @@ export function AppShell() {
 
   const data = useAppData();
   const today = useToday();
+  const restoreOpen = useUi((s) => s.sheet?.type === 'restore');
 
   useLayoutEffect(() => {
     if (info.tab === 'notes') useUi.getState().set({ folder: info.folderId ?? null });
   }, [info.tab, info.folderId]);
 
-  // Header harus membaca slot yang sama dengan TopBar di panel aktif.
   useLayoutEffect(() => {
     if (onMain) setHeaderSlot(peekKey(tabIdx));
     else setHeaderSlot(cur.key);
   }, [onMain, tabIdx, cur.key]);
 
-  // Jaga cache 4 tab saat di strip utama.
   useLayoutEffect(() => {
     if (tabIdx < 0) return;
     setPanes((prev) => {
@@ -123,7 +114,6 @@ export function AppShell() {
     });
   }, [tabIdx, pathname]);
 
-  // Sinkron displayTab ke route (navigasi non-tab).
   useLayoutEffect(() => {
     if (onMain) {
       setDisplayTab(tabIdx);
@@ -131,11 +121,6 @@ export function AppShell() {
     }
   }, [onMain, tabIdx, pathname]);
 
-  /**
-   * Klik tab bar. Tidak ada geser: navbar + header langsung ikut (header punya animasinya sendiri: pill aksi
-   * melebar/mengecil, judul berganti), halaman tujuan menampilkan animasi masuk halaman (.intro).
-   * Tinggi halaman tujuan berdiri sendiri (panel lama langsung disembunyikan, scroll diset ke atas saat route pindah).
-   */
   const onTab = useCallback(
     (tab: TabName) => {
       const to = TABS.findIndex((t) => t[0] === tab);
@@ -148,8 +133,6 @@ export function AppShell() {
       setHeaderSlot(peekKey(to));
       if (fromRoute === to) return;
 
-      // Antar tab utama (panel sudah ter-cache): putar ulang animasi masuk. Dari sub-halaman panel dipasang ulang
-      // dan memutar intro-nya sendiri, jadi tidak perlu di sini.
       if (fromRoute >= 0 && canAnimate()) {
         if (enterTimer.current) clearTimeout(enterTimer.current);
         setEnterTab(to);
@@ -163,7 +146,6 @@ export function AppShell() {
     [nav],
   );
 
-  // Tombol back native (Android): overlay → level sebelumnya → tab Habits → keluar app.
   const backRef = useRef({ nav, onTab });
   backRef.current = { nav, onTab };
   useEffect(
@@ -179,7 +161,6 @@ export function AppShell() {
             ui.closeSheet();
             return true;
           }
-          // Kartu mood check-in punya state lokal; ia menutup diri lewat Escape.
           if (document.querySelector('.mr-wrap')) {
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
             return true;
@@ -269,6 +250,9 @@ export function AppShell() {
       </div>
       <Toast />
       <Menu />
+      <Sheet show={restoreOpen} swapKey="restore">
+        {restoreOpen ? <RestoreSheet /> : null}
+      </Sheet>
     </>
   );
 }
