@@ -6,6 +6,7 @@ import { fillLegacy, migrateLegacy } from '../migrateLegacy';
 import { fresh, mulberry, seed } from '../seed';
 import { tk } from '../../domain/dates';
 import { STORAGE_KEY } from '../../domain/constants';
+import type { Meta } from '../schema';
 
 const NOW = new Date(2026, 11, 12, 8, 0);
 let db: MindMeDB;
@@ -58,7 +59,8 @@ describe('bootstrap', () => {
     await Promise.all([bootstrap(db, NOW), bootstrap(db, NOW)]);
     expect(await db.habits.count()).toBe(0);
     const meta = await db.singletons.get('meta');
-    expect(meta?.value.seededAt).toBeTruthy();
+    const value = meta && meta.key === 'meta' ? (meta.value as Meta) : null;
+    expect(value?.seededAt).toBeTruthy();
   });
 });
 
