@@ -48,49 +48,42 @@ export interface NoteEditDraft {
 
 export type Draft = HabitDraft | FolderDraft | ReminderDraft | NoteEditDraft;
 
-export type SheetState = { type: 'detail'; id: string } | { type: 'add' } | { type: 'rem' } | { type: 'fld' };
+export type SheetState =
+  | { type: 'detail'; id: string }
+  | { type: 'add' }
+  | { type: 'rem' }
+  | { type: 'fld' }
+  | { type: 'restore' };
 
 export interface MenuItem {
   label: string;
-  /** label merah (var(--danger)), seperti item Delete di mockup */
   danger?: boolean;
-  /** tampilkan centang */
   sel?: boolean;
   fn: () => void;
 }
 
 export interface MenuState {
-  /** getBoundingClientRect() tombol pemicu */
   anchor: { top: number; bottom: number; left: number; right: number };
   items: MenuItem[];
-  /** naik setiap menu dibuka (untuk animasi ulang) */
   seq: number;
 }
 
 export type ConfirmKey = 'del' | 'rdel' | 'reset' | 'wipe' | 'erase' | null;
 
 export interface UiState {
-  /** true hanya sampai halaman pertama selesai dirender (animasi intro stagger) */
   intro: boolean;
   sort: HabitSortMode;
   range: AnalyzeRange;
   off: number;
   year: number;
-  /** titik grafik Analyze terpilih */
   sel: number | null;
   nsort: NoteSort;
-  /** folder Notes yang sedang dibuka (null = root) */
   folder: string | null;
-  /** true = strip memilih kemarin */
   back: boolean;
   confirm: ConfirmKey;
-  /** id habit yang baru di-check-in (animasi pop) atau 'm' untuk mood */
   pop: string | null;
-  /** posisi dial mood (1..5, kontinu); null = ambil dari data */
   mx: number | null;
-  /** tab utama asal sebelum masuk sub halaman (ui.from) */
   from: TabName | null;
-  /** 'profile' bila Edit profile dibuka dari Profile (ui.editFrom) */
   editFrom: 'profile' | null;
   sheet: SheetState | null;
   draft: Draft | null;
@@ -101,7 +94,6 @@ export interface UiActions {
   set: (patch: Partial<UiState>) => void;
   setSort: (s: HabitSortMode) => void;
   setNoteSort: (s: NoteSort) => void;
-  /** Ganti rentang Analyze: kembali ke periode terbaru, titik terpilih dihapus. */
   setRange: (r: AnalyzeRange) => void;
   setOff: (o: number) => void;
   setSel: (i: number | null) => void;
@@ -109,20 +101,16 @@ export interface UiActions {
   setBack: (b: boolean) => void;
   setPop: (id: string | null) => void;
   setMx: (x: number | null) => void;
-  /** Konfirmasi dua ketukan: set key, otomatis batal setelah 3 dtk. */
   askConfirm: (k: Exclude<ConfirmKey, null>) => void;
   clearConfirm: () => void;
   openSheet: (s: SheetState, draft?: Draft | null) => void;
-  /** Ganti isi sheet tanpa menutup (mis. detail → edit). */
   swapSheet: (s: SheetState, draft?: Draft | null) => void;
   closeSheet: () => void;
   setDraft: (d: Draft | null) => void;
   patchDraft: (p: Partial<Draft>) => void;
-  /** openAdd() mockup: draft habit baru (icon star, warna acak, target 1) dan buka sheet add. */
   openAdd: () => void;
   openMenu: (anchor: Element, items: MenuItem[]) => void;
   closeMenu: () => void;
-  /** Reset yang dilakukan go() mockup saat pindah halaman. */
   resetForNav: () => void;
 }
 
@@ -192,11 +180,6 @@ export const useUi = create<UiStore>((set, get) => ({
   resetForNav: () => set({ sel: null, back: false, mx: null }),
 }));
 
-/**
- * Nilai ui.intro saat komponen halaman PERTAMA kali dipasang.
- * Dipakai untuk class "intro": tetap sama selama halaman hidup, jadi animasi stagger tidak terpotong
- * oleh render ulang berikutnya (di mockup class itu tinggal sampai render() berikutnya).
- */
 export function useIntroOnce(): boolean {
   const [v] = useState(() => useUi.getState().intro);
   return v;
