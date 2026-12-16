@@ -216,13 +216,28 @@ input.field:focus-visible{
   font-weight:550;
 }
 
-/* ---------- habit card: tinggi seragam + marquee nama ---------- */
-.grid{align-items:stretch}
-.card{height:100%;display:flex;flex-direction:column;min-width:0}
-.card .hd{min-width:0}
+/* ---------- habit card: LEBAR seragam (bukan tinggi) + marquee nama ---------- */
+/* Grid item default min-width:auto → konten nama panjang memaksa kolom melebar. */
+.grid{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+}
+.grid > .card{
+  min-width:0;
+  max-width:100%;
+  width:100%;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.card .hd{
+  min-width:0;
+  overflow:hidden;
+}
+.card .hd > .ic{
+  flex:none;
+}
 .card .hd b{
   min-width:0;
-  flex:1;
+  flex:1 1 0;
   overflow:hidden;
   font-weight:700;
 }
@@ -231,6 +246,7 @@ input.field:focus-visible{
   overflow:hidden;
   white-space:nowrap;
   min-width:0;
+  max-width:100%;
 }
 .hn-t{
   display:inline-block;
