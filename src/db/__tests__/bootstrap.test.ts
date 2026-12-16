@@ -20,9 +20,10 @@ afterEach(async () => {
   await Dexie.delete(db.name);
 });
 
-describe('seed', () => {
+describe('seed helpers (masih dipakai Reset to sample)', () => {
   it('mulberry deterministik', () => {
-    const a = mulberry(11), b = mulberry(11);
+    const a = mulberry(11),
+      b = mulberry(11);
     expect([a(), a(), a()]).toEqual([b(), b(), b()]);
   });
   it('6 habit, hari ini sesuai spec §9', () => {
@@ -44,31 +45,20 @@ describe('seed', () => {
 });
 
 describe('bootstrap', () => {
-  it('DB kosong → seed; reload tidak menduplikasi', async () => {
+  it('DB kosong → meta saja, tanpa sample data; reload tidak mengulang', async () => {
     expect(await bootstrap(db, NOW)).toEqual({ migrated: false, seeded: true });
-    const logs = await db.logs.count();
-    expect(await db.habits.count()).toBe(6);
-    expect(logs).toBeGreaterThan(300);
-    expect(await bootstrap(db, NOW)).toEqual({ migrated: false, seeded: false });
-    expect(await db.habits.count()).toBe(6);
-    expect(await db.logs.count()).toBe(logs);
-    expect(await db.notes.count()).toBe(6);
-  });
-  it('dua bootstrap bersamaan tetap satu seed', async () => {
-    await Promise.all([bootstrap(db, NOW), bootstrap(db, NOW)]);
-    expect(await db.habits.count()).toBe(6);
-    expect(await db.reminders.count()).toBe(7);
-  });
-  it('habit dihapus semua tidak di-seed ulang', async () => {
-    await bootstrap(db, NOW);
-    await db.habits.clear();
-    await bootstrap(db, NOW);
     expect(await db.habits.count()).toBe(0);
+    expect(await db.notes.count()).toBe(0);
+    expect(await db.reminders.count()).toBe(0);
+    const meta = await db.singletons.get('meta');
+    expect(meta?.value).toMatchObject({ seededAt: NOW.getTime() });
+    expect(await bootstrap(db, NOW)).toEqual({ migrated: false, seeded: false });
   });
-  it('position urut dan folderId root = ""', async () => {
-    await bootstrap(db, NOW);
-    expect((await db.habits.orderBy('position').toArray()).map((h) => h.id)).toEqual(['h0', 'h1', 'h2', 'h3', 'h4', 'h5']);
-    expect((await db.notes.where('folderId').equals('').toArray()).map((x) => x.id).sort()).toEqual(['n0', 'n3', 'n4']);
+  it('dua bootstrap bersamaan tetap satu meta', async () => {
+    await Promise.all([bootstrap(db, NOW), bootstrap(db, NOW)]);
+    expect(await db.habits.count()).toBe(0);
+    const meta = await db.singletons.get('meta');
+    expect(meta?.value.seededAt).toBeTruthy();
   });
 });
 
@@ -80,7 +70,17 @@ describe('migrateLegacy', () => {
   };
   it('fillLegacy mengisi field hilang dan memigrasi reminder lama', () => {
     const d = fillLegacy(JSON.parse(JSON.stringify(legacy)), NOW);
-    expect(d.rem[0]).toEqual({ id: 'x', kind: 'routine', title: 'Run time', freq: 'weekly', time: '06:30', days: [0, 2], dom: 1, color: '#123456', on: true });
+    expect(d.rem[0]).toEqual({
+      id: 'x',
+      kind: 'routine',
+      title: 'Run time',
+      freq: 'weekly',
+      time: '06:30',
+      days: [0, 2],
+      dom: 1,
+      color: '#123456',
+      on: true,
+    });
     expect(d.rem.slice(1).map((r) => r.kind)).toEqual(['event', 'event', 'event']);
     expect(d.notes.find((x) => x.id === 'n1')?.folder).toBe('f0');
     expect(d.notes.find((x) => x.id === 'n5')?.folder).toBe('f1');
@@ -98,9 +98,10 @@ describe('migrateLegacy', () => {
     expect(await migrateLegacy(db, NOW)).toBe(false);
     expect((await db.habits.get('h0'))?.name).toBe('Renamed');
   });
-  it('localStorage rusak → seed biasa', async () => {
+  it('localStorage rusak → meta invalid, tanpa sample', async () => {
     localStorage.setItem(STORAGE_KEY, '{bad');
     expect(await bootstrap(db, NOW)).toEqual({ migrated: false, seeded: true });
     expect((await db.singletons.get('meta'))?.value).toMatchObject({ legacy: 'invalid' });
+    expect(await db.habits.count()).toBe(0);
   });
 });
