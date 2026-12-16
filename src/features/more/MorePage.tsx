@@ -1,12 +1,10 @@
-// viewMore() mockup: grup navigasi (Edit profile; Analyze, Recap), Daily check-in (Switch + jam), Haptic feedback,
-// Copy data as JSON, Reset to sample data dan Delete all habits (dua ketukan), footer prototipe.
-// Toggle hanya menggeser Switch (kelas .on) tanpa memasang ulang halaman, seperti mockup.
+// viewMore() mockup + Restore backup (sheet file picker).
 import { useState } from 'react';
 import { TopBar } from '../../components/TopBar';
 import { Icon } from '../../components/Icon';
 import { Switch } from '../../components/Switch';
 import { ConfirmButton } from '../../components/ConfirmButton';
-import { type TabName } from '../../store/uiStore';
+import { type TabName, useUi } from '../../store/uiStore';
 import { toast } from '../../store/toastStore';
 import { useNav } from '../../app/routes';
 import { useAppData } from '../../hooks/useAppData';
@@ -16,13 +14,11 @@ import { deleteAllHabits, exportJSON, resetAllData, resetToSample } from '../../
 import type { Settings } from '../../domain/types';
 import { usePageIntro } from '../../app/pageIntro';
 
-/** [data-s] mockup: balik nilai boolean setting k. */
 export async function toggleSetting(k: 'reminder' | 'haptics'): Promise<void> {
   const st = await settingsRepo.get();
   await settingsRepo.update({ [k]: !st[k] } as Partial<Settings>);
 }
 
-/** [data-a=export]: salin JSON semua data, toast "Data copied". */
 export async function copyData(): Promise<void> {
   await copy(await exportJSON(), 'Data copied');
 }
@@ -32,7 +28,6 @@ export function MorePage() {
   const nav = useNav();
   const data = useAppData();
   const st = data?.set;
-  // render() mockup setelah reset/hapus: input jam dipasang ulang dengan nilai terbaru.
   const [seq, setSeq] = useState(0);
 
   const row = (g: TabName, i: string, col: string, l: string, idx: number) => (
@@ -96,6 +91,12 @@ export function MorePage() {
               <span>Copy data as JSON</span>
               <Icon name="share" size={20} />
             </button>
+            <button className="set" data-a="restore" onClick={() => useUi.getState().openSheet({ type: 'restore' })}>
+              <span>
+                Restore backup<small>Import mindme-backup.json from this phone</small>
+              </span>
+              <Icon name="note" size={20} />
+            </button>
             <ConfirmButton
               className="set"
               data-a="reset"
@@ -108,11 +109,7 @@ export function MorePage() {
             >
               {(armed) => (
                 <span>
-                  {armed ? (
-                    <b style={{ color: 'var(--danger)' }}>Tap again to reset</b>
-                  ) : (
-                    'Reset to sample data'
-                  )}
+                  {armed ? <b style={{ color: 'var(--danger)' }}>Tap again to reset</b> : 'Reset to sample data'}
                 </span>
               )}
             </ConfirmButton>
@@ -155,7 +152,7 @@ export function MorePage() {
               )}
             </ConfirmButton>
           </div>
-          <p className="foot">MindMe prototype · data stays in this browser</p>
+          <p className="foot">MindMe · data stays on this device</p>
         </div>
       </section>
     </div>
