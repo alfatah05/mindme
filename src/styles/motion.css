@@ -181,8 +181,72 @@ input.field:focus-visible{
 .es-ico{--c:#8E8E93;width:84px;height:84px;border-radius:28px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,#0b0b0c)}
 .es-t{margin:20px 0 0;font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#fff}
 .es-p{margin:8px 0 0;max-width:280px;font-size:15px;line-height:1.45;color:var(--muted)}
-.es-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;margin-top:24px;padding:0 24px;border-radius:999px;background:var(--surface);color:#fff;font-size:16px;font-weight:600;transition:transform .45s var(--spring)}
+.es-actions{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  width:100%;
+  max-width:220px;
+  margin-top:24px;
+  gap:10px;
+}
+.es-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  box-sizing:border-box;
+  height:50px;
+  margin:0;
+  padding:0 20px;
+  border-radius:999px;
+  border:0;
+  background:var(--surface);
+  color:#fff;
+  font-size:16px;
+  font-weight:600;
+  transition:transform .45s var(--spring);
+}
 .es-btn:active{transform:scale(.95)}
+.es-btn-restore{
+  background:transparent;
+  border:1px solid rgba(255,255,255,.14);
+  color:rgba(255,255,255,.82);
+  font-weight:550;
+}
+
+/* ---------- habit card: tinggi seragam + marquee nama ---------- */
+.grid{align-items:stretch}
+.card{height:100%;display:flex;flex-direction:column;min-width:0}
+.card .hd{min-width:0}
+.card .hd b{
+  min-width:0;
+  flex:1;
+  overflow:hidden;
+  font-weight:700;
+}
+.hn{
+  display:block;
+  overflow:hidden;
+  white-space:nowrap;
+  min-width:0;
+}
+.hn-t{
+  display:inline-block;
+  white-space:nowrap;
+  will-change:transform,opacity;
+}
+.hn-t.scroll{
+  animation:hnMarquee 7.5s var(--ease) infinite;
+}
+@keyframes hnMarquee{
+  0%,12%{transform:translateX(0);opacity:1}
+  38%,52%{transform:translateX(var(--dx,0));opacity:1}
+  60%{transform:translateX(var(--dx,0));opacity:0}
+  61%{transform:translateX(0);opacity:0}
+  70%,100%{transform:translateX(0);opacity:1}
+}
 
 /* ---------- welcome + mood overlay ---------- */
 .mr-overlay{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
@@ -199,7 +263,6 @@ input.field:focus-visible{
 .mr-t{margin:4px 0 0;padding:0 44px;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#fff}
 .mr-p{margin:8px auto 16px;max-width:290px;font-size:14px;line-height:1.45;color:var(--muted)}
 
-/* Collaps Continue → kartu kecil */
 .mr-col{
   display:grid;
   grid-template-rows:1fr;
@@ -239,7 +302,6 @@ input.field:focus-visible{
   transition:margin .55s var(--ease);
 }
 
-/* Onboarding: bubble iOS (scale + fade), kurva var(--ease) / var(--spring) */
 .mr-onboard{
   display:flex;
   flex-direction:column;
@@ -248,13 +310,8 @@ input.field:focus-visible{
   padding:28px 20px 22px;
   transform-origin:center center;
 }
-.mr-onboard.in{
-  animation:mrBubbleIn .48s var(--ease) both;
-}
-.mr-onboard.out{
-  animation:mrBubbleOut .32s var(--ease) both;
-  pointer-events:none;
-}
+.mr-onboard.in{animation:mrBubbleIn .48s var(--ease) both}
+.mr-onboard.out{animation:mrBubbleOut .32s var(--ease) both;pointer-events:none}
 @keyframes mrBubbleIn{
   from{opacity:0;transform:scale(.88) translateY(12px)}
   to{opacity:1;transform:none}
@@ -263,15 +320,12 @@ input.field:focus-visible{
   from{opacity:1;transform:none}
   to{opacity:0;transform:scale(.92) translateY(-8px)}
 }
-.mr-mood-in{
-  animation:mrBubbleIn .5s var(--ease) both;
-}
+.mr-mood-in{animation:mrBubbleIn .5s var(--ease) both}
 .mr-onboard .mr-t{padding:0 12px}
 .mr-onboard .mgo{margin-top:18px;width:100%;max-width:280px}
 .mr-onboard .mgo:disabled{opacity:.4;pointer-events:none}
 .mr-onboard .field{margin-top:6px;text-align:left}
 
-/* Badge ikon (sama gaya empty-state es-ico) */
 .mr-ico{
   --c:#8A86E8;
   width:64px;
@@ -287,47 +341,6 @@ input.field:focus-visible{
 }
 .mr-avatar-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 0 16px}
 .mr-photo-btn{margin:0}
-
-/* Restore manual di kartu hello */
-.mr-restore{
-  width:100%;
-  max-width:280px;
-  margin:4px 0 0;
-  padding:14px 14px 12px;
-  border-radius:16px;
-  background:rgba(255,255,255,.06);
-  border:1px solid rgba(255,255,255,.08);
-  text-align:center;
-}
-.mr-restore-q{
-  margin:0;
-  font-size:14px;
-  font-weight:600;
-  color:#fff;
-  line-height:1.3;
-}
-.mr-restore-h{
-  margin:6px 0 0;
-  font-size:12px;
-  line-height:1.4;
-  color:var(--muted);
-}
-.mr-restore-btn{
-  margin-top:12px !important;
-  background:rgba(255,255,255,.12) !important;
-}
-.mr-restore-err{
-  margin:10px 0 0;
-  font-size:12px;
-  color:#FF5C7C;
-  line-height:1.35;
-}
-.mr-restore-ok{
-  margin:10px 0 0;
-  font-size:12px;
-  color:#7BE05A;
-  line-height:1.35;
-}
 
 /* ---------- header sticky ---------- */
 .hbar{position:sticky;top:0;z-index:5;height:0;margin:0 -16px;pointer-events:none}
