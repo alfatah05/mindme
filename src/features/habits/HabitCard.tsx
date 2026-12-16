@@ -31,7 +31,7 @@ export function cardCells(h: Habit, today: Date, day: Date, pop: boolean): HeatC
   return cells;
 }
 
-/** Nama panjang: jeda di awal → geser ke akhir → jeda → fade → ulang dari awal. */
+/** Nama panjang: jeda → geser ke akhir → jeda → fade → muncul lagi dari awal. */
 function HabitName({ name }: { name: string }) {
   const wrap = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLSpanElement>(null);
@@ -41,7 +41,11 @@ function HabitName({ name }: { name: string }) {
     const w = wrap.current;
     const t = text.current;
     if (!w || !t) return;
-    const measure = () => setOverflow(t.scrollWidth > w.clientWidth + 1);
+    const measure = () => {
+      const dx = Math.min(0, w.clientWidth - t.scrollWidth);
+      t.style.setProperty('--dx', dx + 'px');
+      setOverflow(dx < -1);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(w);
