@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mirip .card mockup: linear-gradient(165deg, mix(orange 26%, #0b0b0c), mix(orange 9%, #060606)) -->
+<!-- Oranye tetap, ujung gelap = background app (#0b0b0c / #060606). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <gradient
         android:type="linear"
         android:angle="135"
-        android:startColor="#4A2810"
-        android:endColor="#1C1007" />
+        android:startColor="#5C3014"
+        android:centerColor="#2A160A"
+        android:endColor="#0B0B0C" />
     <corners android:radius="20dp" />
 </shape>
