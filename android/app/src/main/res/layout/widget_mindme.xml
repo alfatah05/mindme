@@ -1,29 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RemoteViews layout — subset View saja (LinearLayout, TextView, ImageView, …). -->
+<!-- Widget Today 3×1: tanggal + progress | 4 ikon nav (RemoteViews). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="16dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
     android:background="@drawable/widget_mindme_bg">
 
-    <TextView
-        android:id="@+id/widget_title"
-        android:layout_width="wrap_content"
+    <!-- Kiri: hari + tanggal + progress -->
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="@string/widget_title"
-        android:textColor="#FFFFFF"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center_vertical">
 
-    <TextView
-        android:id="@+id/widget_subtitle"
+        <TextView
+            android:id="@+id/widget_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mon, 21 Dec"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/widget_progress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="0/0 done"
+            android:textColor="#A0A0A5"
+            android:textSize="12sp"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <!-- Kanan: 4 ikon = navbar app -->
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="@string/widget_subtitle"
-        android:textColor="#B0B0B0"
-        android:textSize="13sp" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:id="@+id/widget_nav_habits"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_widget_grid"
+            android:contentDescription="@string/widget_nav_habits" />
+
+        <ImageView
+            android:id="@+id/widget_nav_notes"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_widget_note"
+            android:contentDescription="@string/widget_nav_notes" />
+
+        <ImageView
+            android:id="@+id/widget_nav_mood"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_widget_mood"
+            android:contentDescription="@string/widget_nav_mood" />
+
+        <ImageView
+            android:id="@+id/widget_nav_reminder"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_widget_bell"
+            android:contentDescription="@string/widget_nav_reminder" />
+    </LinearLayout>
 </LinearLayout>
