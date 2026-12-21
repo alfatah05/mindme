@@ -41,11 +41,6 @@ public class MindMeWidgetProvider extends AppWidgetProvider {
         String date = new SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(new Date());
         views.setTextViewText(R.id.widget_date, date);
 
-        SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        int done = sp.getInt(KEY_DONE, 0);
-        int total = sp.getInt(KEY_TOTAL, 0);
-        views.setTextViewText(R.id.widget_progress, done + "/" + total + " done");
-
         // Area kiri / root → Habits
         views.setOnClickPendingIntent(R.id.widget_root, activityIntent(context, "/", 10));
         views.setOnClickPendingIntent(R.id.widget_nav_habits, activityIntent(context, "/", 11));
