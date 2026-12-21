@@ -14,7 +14,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Widget Today 3×1: tanggal, progress habits, 4 ikon nav ke tab app.
+ * Widget Today 3×1: tanggal + label Today, 4 ikon nav.
+ * (Progress disimpan di prefs untuk tahap sync nanti — tidak menimpa label Today.)
  */
 public class MindMeWidgetProvider extends AppWidgetProvider {
 
@@ -34,11 +35,7 @@ public class MindMeWidgetProvider extends AppWidgetProvider {
 
         String date = new SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(new Date());
         views.setTextViewText(R.id.widget_date, date);
-
-        SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        int done = sp.getInt(KEY_DONE, 0);
-        int total = sp.getInt(KEY_TOTAL, 0);
-        views.setTextViewText(R.id.widget_progress, done + "/" + total + " done");
+        // Kanan tetap "Today" dari layout — jangan ditimpa progress.
 
         views.setOnClickPendingIntent(R.id.widget_root, WidgetIntents.open(context, "/", null, 10));
         views.setOnClickPendingIntent(R.id.widget_nav_habits, WidgetIntents.open(context, "/", null, 11));
