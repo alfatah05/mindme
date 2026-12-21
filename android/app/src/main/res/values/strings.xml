@@ -4,6 +4,7 @@
     <string name="title_activity_main">MindMe</string>
     <string name="package_name">com.mindme.app</string>
     <string name="custom_url_scheme">com.mindme.app</string>
+
     <string name="widget_title">MindMe Today</string>
     <string name="widget_subtitle">Tap to open</string>
     <string name="widget_description">Today’s habits progress and quick tabs</string>
@@ -11,4 +12,18 @@
     <string name="widget_nav_notes">Notes</string>
     <string name="widget_nav_mood">Mood</string>
     <string name="widget_nav_reminder">Reminders</string>
+
+    <string name="widget_shortcut_today">Today</string>
+
+    <string name="widget_note_title">Write a note</string>
+    <string name="widget_note_placeholder">Write something…</string>
+    <string name="widget_note_description">Quick shortcut to a new note</string>
+
+    <string name="widget_habit_title">Start small</string>
+    <string name="widget_habit_cta">New habit</string>
+    <string name="widget_habit_description">Quick shortcut to add a habit</string>
+
+    <string name="widget_reminder_title">Don’t forget</string>
+    <string name="widget_reminder_cta">New reminder</string>
+    <string name="widget_reminder_description">Quick shortcut to add a reminder</string>
 </resources>
