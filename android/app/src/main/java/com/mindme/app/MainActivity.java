@@ -5,41 +5,56 @@ import android.os.Bundle;
 import android.webkit.WebView;
 
 import com.getcapacitor.BridgeActivity;
-import com.mindme.app.widget.MindMeWidgetProvider;
+import com.mindme.app.widget.WidgetIntents;
 
 /**
- * Bridge Capacitor + deep link dari widget (extra mindme_route → location.hash).
+ * Bridge Capacitor + deep link widget (route hash + optional action event).
  */
 public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        handleOpenRoute(getIntent());
+        handleWidgetIntent(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        handleOpenRoute(intent);
+        handleWidgetIntent(intent);
     }
 
-    private void handleOpenRoute(Intent intent) {
+    private void handleWidgetIntent(Intent intent) {
         if (intent == null) return;
-        final String route = intent.getStringExtra(MindMeWidgetProvider.EXTRA_ROUTE);
-        if (route == null || route.isEmpty()) return;
+        final String route = intent.getStringExtra(WidgetIntents.EXTRA_ROUTE);
+        final String action = intent.getStringExtra(WidgetIntents.EXTRA_ACTION);
+        if ((route == null || route.isEmpty()) && (action == null || action.isEmpty())) return;
 
-        // Tunggu WebView siap (cold start butuh sedikit jeda).
         final WebView web = getBridge() != null ? getBridge().getWebView() : null;
         if (web == null) return;
 
-        final String hash = route.startsWith("#") ? route : "#" + route;
+        final String hash = (route == null || route.isEmpty())
+                ? null
+                : (route.startsWith("#") ? route : "#" + route);
+
+        // Cold start: tunggu WebView + React siap sebelum sheet/editor.
+        long delay = action != null && !action.isEmpty() ? 700 : 450;
         web.postDelayed(
-                () -> web.evaluateJavascript(
-                        "try{window.location.hash=" + jsonString(hash) + ";}catch(e){}",
-                        null),
-                450);
+                () -> {
+                    StringBuilder js = new StringBuilder("try{");
+                    if (hash != null) {
+                        js.append("window.location.hash=").append(jsonString(hash)).append(";");
+                    }
+                    if (action != null && !action.isEmpty()) {
+                        js.append("window.dispatchEvent(new CustomEvent('mindme-widget',{detail:{action:")
+                                .append(jsonString(action))
+                                .append("}}));");
+                    }
+                    js.append("}catch(e){}");
+                    web.evaluateJavascript(js.toString(), null);
+                },
+                delay);
     }
 
     private static String jsonString(String s) {
