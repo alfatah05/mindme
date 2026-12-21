@@ -4,7 +4,11 @@
     <string name="title_activity_main">MindMe</string>
     <string name="package_name">com.mindme.app</string>
     <string name="custom_url_scheme">com.mindme.app</string>
-    <string name="widget_title">MindMe</string>
+    <string name="widget_title">MindMe Today</string>
     <string name="widget_subtitle">Tap to open</string>
-    <string name="widget_description">Quick glance at MindMe</string>
+    <string name="widget_description">Today’s habits progress and quick tabs</string>
+    <string name="widget_nav_habits">Habits</string>
+    <string name="widget_nav_notes">Notes</string>
+    <string name="widget_nav_mood">Mood</string>
+    <string name="widget_nav_reminder">Reminders</string>
 </resources>
