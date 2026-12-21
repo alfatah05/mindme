@@ -4,4 +4,7 @@
     <string name="title_activity_main">MindMe</string>
     <string name="package_name">com.mindme.app</string>
     <string name="custom_url_scheme">com.mindme.app</string>
+    <string name="widget_title">MindMe</string>
+    <string name="widget_subtitle">Tap to open</string>
+    <string name="widget_description">Quick glance at MindMe</string>
 </resources>
