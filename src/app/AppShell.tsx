@@ -17,6 +17,8 @@ import { HeaderBar } from '../components/HeaderBar';
 import { SlotContext } from '../store/headerStore';
 import { canAnimate, mainIndex } from './motion';
 import { RestoreSheet } from '../features/more/RestoreSheet';
+import { newNoteId } from '../repo/noteRepo';
+import { openReminderSheet } from '../features/reminders/RemindersPage';
 
 interface Slot {
   key: string;
@@ -94,6 +96,30 @@ export function AppShell() {
   const data = useAppData();
   const today = useToday();
   const restoreOpen = useUi((s) => s.sheet?.type === 'restore');
+
+  // Shortcut widget Android → buka tab + sheet/editor.
+  useEffect(() => {
+    const onWidget = (ev: Event) => {
+      const action = (ev as CustomEvent<{ action?: string }>).detail?.action;
+      if (!action) return;
+      // Sedikit jeda setelah hash route agar halaman tujuan siap.
+      window.setTimeout(() => {
+        if (action === 'new_note') {
+          nav.openNote(newNoteId());
+          return;
+        }
+        if (action === 'new_habit') {
+          useUi.getState().openAdd();
+          return;
+        }
+        if (action === 'new_reminder') {
+          openReminderSheet();
+        }
+      }, 80);
+    };
+    window.addEventListener('mindme-widget', onWidget);
+    return () => window.removeEventListener('mindme-widget', onWidget);
+  }, [nav]);
 
   useLayoutEffect(() => {
     if (info.tab === 'notes') useUi.getState().set({ folder: info.folderId ?? null });
