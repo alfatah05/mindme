@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Today 3×1
-  Atas: tanggal kiri · progress kanan
-  Bawah: 4 pill memanjang, lebar & gap merata (weight)
+  Today 3×1 (Tools)
+  Space-evenly vertikal: spacer · header · spacer · pills · spacer
+  Header: tanggal kiri · Today kanan
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -18,7 +18,6 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -43,7 +42,7 @@
             android:id="@+id/widget_progress"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
+            android:text="@string/widget_shortcut_today"
             android:textColor="#E6C4A8"
             android:textSize="12sp"
             android:maxLines="1" />
@@ -54,14 +53,12 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- 4 pill: lebar sama, gap konsisten via margin -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="34dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <!-- Urutan visual kiri→kanan = reminder … habits di kanan (dari kanan ke kiri) -->
         <FrameLayout
             android:id="@+id/widget_nav_reminder"
             android:layout_width="0dp"
