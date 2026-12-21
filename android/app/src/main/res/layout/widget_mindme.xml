@@ -1,29 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget Today 3×1: tanggal + progress | 4 ikon nav (RemoteViews). -->
+<!--
+  Today 3×1
+  Atas: tanggal kiri · progress kanan
+  Bawah: 4 pill nav rata kanan (habits → notes → mood → reminder)
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
+    android:orientation="vertical"
     android:paddingStart="12dp"
-    android:paddingEnd="8dp"
-    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="10dp"
     android:paddingBottom="8dp"
     android:background="@drawable/widget_mindme_bg">
 
-    <!-- Kiri: hari + tanggal + progress -->
+    <!-- Baris atas -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:gravity="center_vertical">
 
         <TextView
             android:id="@+id/widget_date"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:text="Mon, 21 Dec"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
@@ -35,50 +38,84 @@
             android:id="@+id/widget_progress"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
             android:text="0/0 done"
-            android:textColor="#A0A0A5"
+            android:textColor="#E6C4A8"
             android:textSize="12sp"
             android:maxLines="1" />
     </LinearLayout>
 
-    <!-- Kanan: 4 ikon = navbar app -->
+    <!-- Spacer -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Baris bawah: pill nav dari kanan -->
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:gravity="end|center_vertical">
 
-        <ImageView
+        <FrameLayout
             android:id="@+id/widget_nav_habits"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:padding="8dp"
-            android:src="@drawable/ic_widget_grid"
-            android:contentDescription="@string/widget_nav_habits" />
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_nav_pill"
+            android:foregroundGravity="center">
 
-        <ImageView
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="7dp"
+                android:src="@drawable/ic_widget_grid"
+                android:contentDescription="@string/widget_nav_habits" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/widget_nav_notes"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:padding="8dp"
-            android:src="@drawable/ic_widget_note"
-            android:contentDescription="@string/widget_nav_notes" />
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_nav_pill">
 
-        <ImageView
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="7dp"
+                android:src="@drawable/ic_widget_note"
+                android:contentDescription="@string/widget_nav_notes" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/widget_nav_mood"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:padding="8dp"
-            android:src="@drawable/ic_widget_mood"
-            android:contentDescription="@string/widget_nav_mood" />
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_nav_pill">
 
-        <ImageView
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="7dp"
+                android:src="@drawable/ic_widget_mood"
+                android:contentDescription="@string/widget_nav_mood" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/widget_nav_reminder"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:padding="8dp"
-            android:src="@drawable/ic_widget_bell"
-            android:contentDescription="@string/widget_nav_reminder" />
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_nav_pill">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="7dp"
+                android:src="@drawable/ic_widget_bell"
+                android:contentDescription="@string/widget_nav_reminder" />
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>
