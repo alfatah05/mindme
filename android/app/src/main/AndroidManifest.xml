@@ -25,7 +25,6 @@
 
         </activity>
 
-        <!-- Home-screen widget (prototype) -->
         <receiver
             android:name=".widget.MindMeWidgetProvider"
             android:exported="true"
@@ -36,6 +35,42 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_mindme_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.NoteWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_note_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_new_note_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.HabitWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_habit_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_new_habit_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ReminderWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_reminder_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_new_reminder_info" />
         </receiver>
 
         <provider
@@ -49,18 +84,13 @@
         </provider>
     </application>
 
-    <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Local notifications (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Exact alarm so reminders fire on time (Android 12+) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- Re-schedule after reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Documents backup (Android ≤12; scoped storage membatasi di 11+) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 
